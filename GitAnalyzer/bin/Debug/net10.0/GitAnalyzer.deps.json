@@ -9,6 +9,7 @@
       "GitAnalyzer/1.0.0": {
         "dependencies": {
           "Avalonia": "11.1.3",
+          "Avalonia.Controls.DataGrid": "11.1.3",
           "Avalonia.Desktop": "11.1.3",
           "Avalonia.Themes.Fluent": "11.1.3",
           "CommunityToolkit.Mvvm": "8.4.2",
@@ -87,6 +88,18 @@
             "rid": "win-x86",
             "assetType": "native",
             "fileVersion": "2.1.22045.0"
+          }
+        }
+      },
+      "Avalonia.Controls.DataGrid/11.1.3": {
+        "dependencies": {
+          "Avalonia": "11.1.3",
+          "Avalonia.Remote.Protocol": "11.1.3"
+        },
+        "runtime": {
+          "lib/net8.0/Avalonia.Controls.DataGrid.dll": {
+            "assemblyVersion": "11.1.3.0",
+            "fileVersion": "11.1.3.0"
           }
         }
       },
@@ -494,6 +507,13 @@
       "sha512": "sha512-Bo3qOhKC1b84BIhiogndMdAzB3UrrESKK7hS769f5HWeoMw/pcd42US5KFYW2JJ4ZSTrXnP8mXwLTMzh+S+9Lg==",
       "path": "avalonia.angle.windows.natives/2.1.22045.20230930",
       "hashPath": "avalonia.angle.windows.natives.2.1.22045.20230930.nupkg.sha512"
+    },
+    "Avalonia.Controls.DataGrid/11.1.3": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Ypqjb74jzhxAYGW6DumBvJaxOsB1IB5XcXHL5KfhgkvMZ5aW3ol3q7IBwScBvkffo2wgYaVvxkwyaDEuyjlrmQ==",
+      "path": "avalonia.controls.datagrid/11.1.3",
+      "hashPath": "avalonia.controls.datagrid.11.1.3.nupkg.sha512"
     },
     "Avalonia.Desktop/11.1.3": {
       "type": "package",

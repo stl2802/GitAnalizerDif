@@ -7,7 +7,6 @@
         Height="800"
         WindowStartupLocation="CenterScreen">
   <Grid RowDefinitions="Auto,*">
-    <!-- Верхняя панель с кнопками навигации -->
     <Menu Grid.Row="0">
       <MenuItem Header="_File">
         <MenuItem Header="_Open Repository..." Click="OnOpenRepoClick" />
@@ -17,27 +16,191 @@
     </Menu>
 
     <TabControl Grid.Row="1"
-                SelectedIndex="{Binding CurrentTabIndex}">
+                Name="MainTabs"
+                SelectionChanged="OnTabChanged">
       <TabItem Header="Dashboard">
-        <TextBlock Text="Dashboard - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <ScrollViewer>
+          <WrapPanel Margin="10" ItemWidth="220">
+            <!-- Repo path -->
+            <Border Classes="StatCard">
+              <StackPanel>
+                <TextBlock Text="Repository" FontWeight="Bold" />
+                <TextBlock Text="{Binding Dashboard.RepoPath}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <!-- Total commits -->
+            <Border Classes="StatCard">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="{Binding Dashboard.TotalCommits}" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Text="Commits" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <!-- Total authors -->
+            <Border Classes="StatCard">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="{Binding Dashboard.TotalAuthors}" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Text="Authors" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <!-- Added lines -->
+            <Border Classes="StatCard">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="{Binding Dashboard.TotalAddedLines}" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Text="Lines Added" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <!-- Deleted lines -->
+            <Border Classes="StatCard">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="{Binding Dashboard.TotalDeletedLines}" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Text="Lines Deleted" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <!-- Files changed -->
+            <Border Classes="StatCard">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="{Binding Dashboard.TotalFiles}" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock Text="Files Changed" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <!-- First commit -->
+            <Border Classes="StatCard">
+              <StackPanel>
+                <TextBlock Text="First Commit" FontWeight="Bold" />
+                <TextBlock Text="{Binding Dashboard.FirstCommit}" />
+              </StackPanel>
+            </Border>
+            <!-- Last commit -->
+            <Border Classes="StatCard">
+              <StackPanel>
+                <TextBlock Text="Last Commit" FontWeight="Bold" />
+                <TextBlock Text="{Binding Dashboard.LastCommit}" />
+              </StackPanel>
+            </Border>
+            <!-- ML Status -->
+            <Border Classes="StatCard">
+              <StackPanel>
+                <TextBlock Text="ML Service" FontWeight="Bold" />
+                <TextBlock Text="{Binding Dashboard.MlStatus}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </WrapPanel>
+        </ScrollViewer>
       </TabItem>
-      <TabItem Header="Heatmap">
-        <TextBlock Text="Heatmap - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
-      </TabItem>
-      <TabItem Header="Authors">
-        <TextBlock Text="Authors - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
-      </TabItem>
+
       <TabItem Header="Commits">
-        <TextBlock Text="Commits - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0" Margin="10" FontSize="14"
+                     Text="{Binding Commits.Commits.Count, StringFormat='Total: {0}'}" />
+          <Grid Grid.Row="1" ColumnDefinitions="2*,3*" Margin="10">
+            <ListBox Name="CommitsList"
+                     ItemsSource="{Binding Commits.Commits}"
+                     SelectionChanged="OnCommitSelected">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="2">
+                    <TextBlock FontWeight="Bold" Text="{Binding Message}" />
+                    <TextBlock Text="{Binding Author}" FontSize="11" Opacity="0.7" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <ScrollViewer Grid.Column="1" Margin="10,0,0,0">
+              <TextBox Text="{Binding Commits.DiffContent}"
+                       FontFamily="Consolas"
+                       FontSize="12"
+                       TextWrapping="NoWrap"
+                       AcceptsReturn="True"
+                       IsReadOnly="True" />
+            </ScrollViewer>
+          </Grid>
+        </Grid>
       </TabItem>
+
+      <TabItem Header="Heatmap">
+        <Grid Margin="10" RowDefinitions="Auto,*">
+          <TextBox Grid.Row="0" Watermark="Filter by author (leave empty for all)" 
+                   Text="{Binding Heatmap.AuthorFilter}" />
+          <ItemsControl Grid.Row="1" ItemsSource="{Binding Heatmap.HeatmapItems}" Margin="0,10,0,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="{Binding Color}" Width="16" Height="16" Margin="1"
+                        ToolTip.Tip="{Binding Tooltip}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Authors">
+        <Grid Margin="10" RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0" Text="{Binding Authors.Authors.Count, StringFormat='Authors: {0}'}" />
+          <DataGrid Grid.Row="1" Margin="0,10,0,0"
+                    ItemsSource="{Binding Authors.Authors}"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Author" Binding="{Binding Name}" Width="*" />
+              <DataGridTextColumn Header="Commits" Binding="{Binding CommitCount}" />
+              <DataGridTextColumn Header="Added" Binding="{Binding AddedLines}" />
+              <DataGridTextColumn Header="Deleted" Binding="{Binding DeletedLines}" />
+              <DataGridTextColumn Header="Files" Binding="{Binding FilesChanged}" />
+              <DataGridTextColumn Header="Avg/Commit" Binding="{Binding AvgLinesPerCommit, StringFormat=\{0:F1\}}" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </Grid>
+      </TabItem>
+
       <TabItem Header="Hotspots">
-        <TextBlock Text="Hotspots - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <Grid Margin="10" RowDefinitions="Auto,*">
+          <TextBlock Grid.Row="0" Text="{Binding Hotspots.Hotspots.Count, StringFormat='Top files: {0}'}" />
+          <DataGrid Grid.Row="1" Margin="0,10,0,0"
+                    ItemsSource="{Binding Hotspots.Hotspots}"
+                    AutoGenerateColumns="False"
+                    IsReadOnly="True">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="File" Binding="{Binding FilePath}" Width="*" />
+              <DataGridTextColumn Header="Changes" Binding="{Binding ChangeCount}" />
+              <DataGridTextColumn Header="Added" Binding="{Binding AddedLines}" />
+              <DataGridTextColumn Header="Deleted" Binding="{Binding DeletedLines}" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </Grid>
       </TabItem>
+
       <TabItem Header="Burnout">
-        <TextBlock Text="Burnout - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <StackPanel Margin="10" Spacing="10">
+          <TextBlock FontSize="18" FontWeight="Bold">Burnout Detector</TextBlock>
+          <TextBlock TextWrapping="Wrap">
+            Анализирует паттерны коммитов разработчика и определяет уровень стресса.
+            Требует запущенный ML-сервис (Python).
+          </TextBlock>
+          <Button Content="Analyze Burnout" Click="OnBurnoutClick" />
+          <TextBlock Text="{Binding Burnout.Report.OverallScore, StringFormat='Overall Score: {0:F2}'}" />
+          <ScrollViewer MaxHeight="400">
+            <TextBox Text="{Binding Burnout.Report.Summary}" TextWrapping="Wrap" IsReadOnly="True" />
+          </ScrollViewer>
+        </StackPanel>
       </TabItem>
+
       <TabItem Header="Code Story">
-        <TextBlock Text="Code Story - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+        <StackPanel Margin="10" Spacing="10">
+          <TextBlock FontSize="18" FontWeight="Bold">Code Story</TextBlock>
+          <TextBlock TextWrapping="Wrap">
+            Генерирует текстовую историю развития проекта на основе коммитов.
+            Требует запущенный ML-сервис (Python).
+          </TextBlock>
+          <Button Content="Generate Story" Click="OnCodeStoryClick" />
+          <TextBlock Text="{Binding CodeStory.Story.Title}" FontSize="16" FontWeight="Bold" />
+          <ScrollViewer MaxHeight="500">
+            <TextBox Text="{Binding CodeStory.Story.FullText}" TextWrapping="Wrap" IsReadOnly="True" />
+          </ScrollViewer>
+        </StackPanel>
       </TabItem>
     </TabControl>
   </Grid>

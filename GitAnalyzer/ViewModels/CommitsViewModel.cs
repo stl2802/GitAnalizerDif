@@ -11,20 +11,19 @@ namespace GitAnalyzer.ViewModels
     {
         private MainViewModel _main;
         public List<CommitInfo> Commits { get; private set; }
+public string DiffContent { get; set; } = "";
 
         public CommitsViewModel(MainViewModel main) { _main = main; }
 
         public void LoadData()
         {
             Commits = _main.GitService.GetCommitsWithDiff();
+            DiffContent = "";
         }
 
-        /// <summary>
-        /// Получить diff для выбранного коммита.
-        /// </summary>
-        public string GetDiff(string sha)
+        public void LoadDiff(string sha)
         {
-            return _main.GitService.GetDiff(sha);
+            DiffContent = _main.GitService.GetDiff(sha);
         }
     }
 }

@@ -3,5 +3,17 @@
              x:Class="GitAnalyzer.App">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+
+    <Style Selector="Border.StatCard">
+      <Setter Property="Background" Value="#1e1e2e" />
+      <Setter Property="BorderBrush" Value="#313244" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="16" />
+      <Setter Property="Margin" Value="5" />
+      <Setter Property="MinHeight" Value="100" />
+      <Setter Property="MinWidth" Value="200" />
+    </Style>
   </Application.Styles>
 </Application>

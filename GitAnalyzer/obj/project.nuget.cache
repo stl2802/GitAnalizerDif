@@ -1,12 +1,13 @@
 {
   "version": 2,
-  "dgSpecHash": "Br5lBMQcPs4=",
+  "dgSpecHash": "hgkIVniobNc=",
   "success": true,
   "projectFilePath": "C:\\home\\programm\\wer\\project\\GitAnalizerDif\\GitAnalyzer\\GitAnalyzer.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\anmak\\.nuget\\packages\\avalonia\\11.1.3\\avalonia.11.1.3.nupkg.sha512",
     "C:\\Users\\anmak\\.nuget\\packages\\avalonia.angle.windows.natives\\2.1.22045.20230930\\avalonia.angle.windows.natives.2.1.22045.20230930.nupkg.sha512",
     "C:\\Users\\anmak\\.nuget\\packages\\avalonia.buildservices\\0.0.29\\avalonia.buildservices.0.0.29.nupkg.sha512",
+    "C:\\Users\\anmak\\.nuget\\packages\\avalonia.controls.datagrid\\11.1.3\\avalonia.controls.datagrid.11.1.3.nupkg.sha512",
     "C:\\Users\\anmak\\.nuget\\packages\\avalonia.desktop\\11.1.3\\avalonia.desktop.11.1.3.nupkg.sha512",
     "C:\\Users\\anmak\\.nuget\\packages\\avalonia.freedesktop\\11.1.3\\avalonia.freedesktop.11.1.3.nupkg.sha512",
     "C:\\Users\\anmak\\.nuget\\packages\\avalonia.native\\11.1.3\\avalonia.native.11.1.3.nupkg.sha512",
