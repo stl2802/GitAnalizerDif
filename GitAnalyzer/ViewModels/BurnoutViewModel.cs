@@ -19,7 +19,7 @@ namespace GitAnalyzer.ViewModels
         /// </summary>
         public void Analyze(string author)
         {
-            var commits = _main.GitService.GetCommits();
+            var commits = _main.GetOrLoadCommits();
             Report = _main.MlClient.AnalyzeBurnout(commits, author);
         }
     }

@@ -26,9 +26,9 @@ namespace GitAnalyzer.Models
             FilesChanged = 0;
         }
 
-        public int TotalLines() => AddedLines + DeletedLines;
+        public int TotalLines => AddedLines + DeletedLines;
 
-        public double AvgLinesPerCommit() =>
-            CommitCount > 0 ? (double)TotalLines() / CommitCount : 0.0;
+        public double AvgLinesPerCommit =>
+            CommitCount > 0 ? (double)TotalLines / CommitCount : 0.0;
     }
 }

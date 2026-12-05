@@ -18,7 +18,7 @@ namespace GitAnalyzer.ViewModels
         /// </summary>
         public void Generate()
         {
-            var commits = _main.GitService.GetCommits();
+            var commits = _main.GetOrLoadCommits();
             Story = _main.MlClient.GenerateCodeStory(commits);
         }
     }

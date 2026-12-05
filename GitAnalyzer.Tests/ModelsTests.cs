@@ -8,7 +8,7 @@ public class ModelsTests
     public void CommitInfo_TotalLines_SumAddedDeleted()
     {
         var c = new CommitInfo { AddedLines = 10, DeletedLines = 5 };
-        Assert.Equal(15, c.TotalLines());
+        Assert.Equal(15, c.TotalLines);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class ModelsTests
     public void AuthorStats_AvgLinesPerCommit_ZeroCommits_ReturnsZero()
     {
         var s = new AuthorStats("bob");
-        Assert.Equal(0, s.AvgLinesPerCommit());
+        Assert.Equal(0, s.AvgLinesPerCommit);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class ModelsTests
     {
         var s = new AuthorStats("bob") { CommitCount = 2, AddedLines = 10, DeletedLines = 4 };
         // TotalLines = 14, Avg = 14/2 = 7
-        Assert.Equal(7, s.AvgLinesPerCommit());
+        Assert.Equal(7, s.AvgLinesPerCommit);
     }
 
     [Fact]
@@ -134,6 +134,6 @@ public class ModelsTests
     public void AuthorStats_TotalLines_ReturnsSum()
     {
         var s = new AuthorStats { AddedLines = 7, DeletedLines = 3 };
-        Assert.Equal(10, s.TotalLines());
+        Assert.Equal(10, s.TotalLines);
     }
 }

@@ -1,0 +1,93 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="GitAnalyzer.Views.AboutWindow"
+        Title="About GitAnalyzer"
+        Width="500"
+        Height="550"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+  <ScrollViewer>
+    <StackPanel Margin="20" Spacing="12">
+      <TextBlock FontSize="24" FontWeight="Bold" TextAlignment="Center">GitAnalyzer</TextBlock>
+      <TextBlock TextAlignment="Center" Opacity="0.6">Desktop Git repository analyzer with ML features</TextBlock>
+
+      <Separator />
+
+      <TextBlock FontWeight="Bold" FontSize="16">История</TextBlock>
+      <TextBlock TextWrapping="Wrap">
+        GitAnalyzer — десктопное приложение на C# (Avalonia) для анализа Git-репозиториев.
+        Визуализирует активность команды, статистику авторов, горячие файлы, историю коммитов,
+        а также использует ML (Python FastAPI) для детектора выгорания и генерации истории проекта.
+      </TextBlock>
+
+      <Separator />
+
+      <TextBlock FontWeight="Bold" FontSize="16">Горячие клавиши</TextBlock>
+
+      <Border Padding="10" CornerRadius="6" Background="#1e1e2e">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+
+          <TextBlock Grid.Row="0" Grid.Column="0" FontWeight="Bold" Margin="0,0,20,5">Ctrl+O</TextBlock>
+          <TextBlock Grid.Row="0" Grid.Column="1" Margin="0,0,0,5">Open Repository</TextBlock>
+
+          <TextBlock Grid.Row="1" Grid.Column="0" FontWeight="Bold" Margin="0,0,20,5">Ctrl+R</TextBlock>
+          <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,5">Refresh current tab</TextBlock>
+
+          <TextBlock Grid.Row="2" Grid.Column="0" FontWeight="Bold" Margin="0,0,20,5">Ctrl+1..7</TextBlock>
+          <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,0,0,5">Switch tabs (Dashboard..Code Story)</TextBlock>
+
+          <TextBlock Grid.Row="3" Grid.Column="0" FontWeight="Bold" Margin="0,0,20,5">Ctrl+Q</TextBlock>
+          <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,5">Exit</TextBlock>
+
+          <TextBlock Grid.Row="4" Grid.Column="0" FontWeight="Bold" Margin="0,0,20,5">F5</TextBlock>
+          <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,0,0,5">Refresh repository data</TextBlock>
+
+          <TextBlock Grid.Row="5" Grid.Column="0" FontWeight="Bold" Margin="0,0,20,5">F1</TextBlock>
+          <TextBlock Grid.Row="5" Grid.Column="1" Margin="0,0,0,5">Open this help</TextBlock>
+
+          <TextBlock Grid.Row="6" Grid.Column="0" FontWeight="Bold" Margin="0,0,20,5">Del</TextBlock>
+          <TextBlock Grid.Row="6" Grid.Column="1" Margin="0,0,0,5">Close repository</TextBlock>
+        </Grid>
+      </Border>
+
+      <Separator />
+
+      <TextBlock FontWeight="Bold" FontSize="16">Технологии</TextBlock>
+      <WrapPanel>
+        <Border Padding="6,2" Margin="2" CornerRadius="4" Background="#313244">
+          <TextBlock Text="Avalonia 11.1" />
+        </Border>
+        <Border Padding="6,2" Margin="2" CornerRadius="4" Background="#313244">
+          <TextBlock Text="LibGit2Sharp" />
+        </Border>
+        <Border Padding="6,2" Margin="2" CornerRadius="4" Background="#313244">
+          <TextBlock Text="CommunityToolkit.Mvvm" />
+        </Border>
+        <Border Padding="6,2" Margin="2" CornerRadius="4" Background="#313244">
+          <TextBlock Text="LiveChartsCore" />
+        </Border>
+        <Border Padding="6,2" Margin="2" CornerRadius="4" Background="#313244">
+          <TextBlock Text="Python FastAPI" />
+        </Border>
+        <Border Padding="6,2" Margin="2" CornerRadius="4" Background="#313244">
+          <TextBlock Text="scikit-learn" />
+        </Border>
+      </WrapPanel>
+
+      <Button Content="Close" HorizontalAlignment="Center" Click="OnCloseClick" Margin="0,10,0,0" />
+    </StackPanel>
+  </ScrollViewer>
+</Window>

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GitAnalyzer.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9a2af8da5c7d45a7af000aa0be957f7a3efc434b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c6df64de68d54e4b523000b8dfdcff65ca4c4a66")]
 [assembly: System.Reflection.AssemblyProductAttribute("GitAnalyzer.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GitAnalyzer.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

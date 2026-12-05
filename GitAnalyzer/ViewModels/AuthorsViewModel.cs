@@ -1,24 +1,25 @@
-using System;
-using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using GitAnalyzer.Models;
-using GitAnalyzer.Services;
 
 namespace GitAnalyzer.ViewModels
 {
-    /// <summary>
-    /// Экран "Авторы" — статистика по каждому автору.
-    /// </summary>
-    public class AuthorsViewModel
+    public class AuthorsViewModel : INotifyPropertyChanged
     {
         private MainViewModel _main;
-        public List<AuthorStats> Authors { get; private set; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private void Notify([CallerMemberName] string p = "") => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+
+        public ObservableCollection<AuthorStats> Authors { get; } = new();
 
         public AuthorsViewModel(MainViewModel main) { _main = main; }
 
         public void LoadData()
         {
-            var commits = _main.GitService.GetCommits();
-            Authors = _main.AnalyticsService.GetAuthorStats(commits);
+            Authors.Clear();
+            foreach (var a in _main.AnalyticsService.GetAuthorStats(_main.GetOrLoadCommits()))
+                Authors.Add(a);
         }
     }
 }

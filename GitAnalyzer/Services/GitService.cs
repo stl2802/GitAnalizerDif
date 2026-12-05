@@ -82,29 +82,12 @@ namespace GitAnalyzer.Services
         {
             try
             {
-                if (commit.Parents.Count() > 0)
-                {
-                    var parent = commit.Parents.First();
-                    using var changes = _repo.Diff.Compare<TreeChanges>(parent.Tree, commit.Tree);
-                    foreach (var change in changes)
-                    {
-                        var patch = _repo.Diff.Compare<Patch>(parent.Tree, commit.Tree, new[] { change.Path });
-                        info.AddedLines += (int)patch.LinesAdded;
-                        info.DeletedLines += (int)patch.LinesDeleted;
-                    }
-                    info.FilesChanged = changes.Count();
-                }
-                else
-                {
-                    using var changes = _repo.Diff.Compare<TreeChanges>(null, commit.Tree);
-                    foreach (var change in changes)
-                    {
-                        var patch = _repo.Diff.Compare<Patch>(null, commit.Tree, new[] { change.Path });
-                        info.AddedLines += (int)patch.LinesAdded;
-                        info.DeletedLines += (int)patch.LinesDeleted;
-                    }
-                    info.FilesChanged = changes.Count();
-                }
+                Tree? parentTree = commit.Parents.FirstOrDefault()?.Tree;
+                using var patch = _repo.Diff.Compare<Patch>(parentTree, commit.Tree);
+                info.AddedLines = (int)patch.LinesAdded;
+                info.DeletedLines = (int)patch.LinesDeleted;
+                using var changes = _repo.Diff.Compare<TreeChanges>(parentTree, commit.Tree);
+                info.FilesChanged = changes.Count();
             }
             catch (Exception ex)
             {

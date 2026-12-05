@@ -32,5 +32,8 @@ build_property.EnableCodeStyleSeverity =
 [C:/home/programm/wer/project/GitAnalizerDif/GitAnalyzer/App.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
+[C:/home/programm/wer/project/GitAnalizerDif/GitAnalyzer/Views/AboutWindow.axaml]
+build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
+
 [C:/home/programm/wer/project/GitAnalizerDif/GitAnalyzer/Views/MainWindow.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml

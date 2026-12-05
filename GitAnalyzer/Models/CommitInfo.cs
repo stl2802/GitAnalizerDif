@@ -34,7 +34,7 @@ namespace GitAnalyzer.Models
             Branch = branch;
         }
 
-        public int TotalLines() => AddedLines + DeletedLines;
+        public int TotalLines => AddedLines + DeletedLines;
 
         public override string ToString()
         {

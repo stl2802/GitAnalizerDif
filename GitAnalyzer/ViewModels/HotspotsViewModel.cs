@@ -1,23 +1,25 @@
-using System;
-using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using GitAnalyzer.Models;
 
 namespace GitAnalyzer.ViewModels
 {
-    /// <summary>
-    /// Экран "Горячие файлы" — топ изменяемых файлов.
-    /// </summary>
-    public class HotspotsViewModel
+    public class HotspotsViewModel : INotifyPropertyChanged
     {
         private MainViewModel _main;
-        public List<FileHotspot> Hotspots { get; private set; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private void Notify([CallerMemberName] string p = "") => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+
+        public ObservableCollection<FileHotspot> Hotspots { get; } = new();
 
         public HotspotsViewModel(MainViewModel main) { _main = main; }
 
         public void LoadData(int topN)
         {
-            var commits = _main.GitService.GetCommits();
-            Hotspots = _main.AnalyticsService.GetTopHotspots(commits, topN);
+            Hotspots.Clear();
+            foreach (var h in _main.AnalyticsService.GetTopHotspots(_main.GetOrLoadCommits(), topN))
+                Hotspots.Add(h);
         }
     }
 }

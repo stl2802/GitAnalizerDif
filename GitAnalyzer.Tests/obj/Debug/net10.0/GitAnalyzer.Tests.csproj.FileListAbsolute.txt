@@ -179,3 +179,4 @@ C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer.Tests\obj\Debug\net10.0\
 C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer.Tests\obj\Debug\net10.0\GitAnalyzer.Tests.pdb
 C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer.Tests\obj\Debug\net10.0\GitAnalyzer.Tests.genruntimeconfig.cache
 C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer.Tests\obj\Debug\net10.0\ref\GitAnalyzer.Tests.dll
+C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer.Tests\bin\Debug\net10.0\Avalonia.Controls.DataGrid.dll

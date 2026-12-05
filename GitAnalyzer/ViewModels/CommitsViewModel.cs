@@ -1,23 +1,28 @@
-using System;
-using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using GitAnalyzer.Models;
 
 namespace GitAnalyzer.ViewModels
 {
-    /// <summary>
-    /// Экран "Коммиты" — история коммитов и diff.
-    /// </summary>
-    public class CommitsViewModel
+    public class CommitsViewModel : INotifyPropertyChanged
     {
         private MainViewModel _main;
-        public List<CommitInfo> Commits { get; private set; }
-public string DiffContent { get; set; } = "";
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private void Notify([CallerMemberName] string p = "") => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
+
+        public ObservableCollection<CommitInfo> Commits { get; } = new();
+
+        private string _diffContent = "";
+        public string DiffContent { get => _diffContent; set { _diffContent = value; Notify(); } }
 
         public CommitsViewModel(MainViewModel main) { _main = main; }
 
         public void LoadData()
         {
-            Commits = _main.GitService.GetCommitsWithDiff();
+            Commits.Clear();
+            foreach (var c in _main.GetOrLoadCommits())
+                Commits.Add(c);
             DiffContent = "";
         }
 
