@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GitAnalyzer.ViewModels"
+        x:Class="GitAnalyzer.Views.MainWindow"
+        Title="GitAnalyzer"
+        Width="1200"
+        Height="800"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*">
+    <!-- Верхняя панель с кнопками навигации -->
+    <Menu Grid.Row="0">
+      <MenuItem Header="_File">
+        <MenuItem Header="_Open Repository..." Click="OnOpenRepoClick" />
+        <Separator />
+        <MenuItem Header="_Exit" Click="OnExitClick" />
+      </MenuItem>
+    </Menu>
+
+    <TabControl Grid.Row="1"
+                SelectedIndex="{Binding CurrentTabIndex}">
+      <TabItem Header="Dashboard">
+        <TextBlock Text="Dashboard - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+      </TabItem>
+      <TabItem Header="Heatmap">
+        <TextBlock Text="Heatmap - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+      </TabItem>
+      <TabItem Header="Authors">
+        <TextBlock Text="Authors - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+      </TabItem>
+      <TabItem Header="Commits">
+        <TextBlock Text="Commits - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+      </TabItem>
+      <TabItem Header="Hotspots">
+        <TextBlock Text="Hotspots - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+      </TabItem>
+      <TabItem Header="Burnout">
+        <TextBlock Text="Burnout - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+      </TabItem>
+      <TabItem Header="Code Story">
+        <TextBlock Text="Code Story - будет реализовано" VerticalAlignment="Center" HorizontalAlignment="Center" />
+      </TabItem>
+    </TabControl>
+  </Grid>
+</Window>
