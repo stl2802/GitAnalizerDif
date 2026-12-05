@@ -4,23 +4,21 @@ namespace GitAnalyzer.ViewModels
 {
     public class HeatmapItem
     {
-        public string Color { get; set; } = "#1e1e2e";
+        public string Color { get; set; } = "#161B22";
         public string Tooltip { get; set; } = "";
+        public double X { get; set; }
+        public double Y { get; set; }
     }
 
     public class HeatmapDayLabel
     {
         public string Label { get; set; } = "";
+        public double Y { get; set; }
     }
 
     public class HeatmapMonthLabel
     {
         public string Label { get; set; } = "";
-    }
-
-    public class HeatmapRow
-    {
-        public string DayName { get; set; } = "";
-        public ObservableCollection<HeatmapItem> Cells { get; } = new();
+        public double X { get; set; }
     }
 }

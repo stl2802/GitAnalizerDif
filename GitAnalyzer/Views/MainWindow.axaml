@@ -132,36 +132,19 @@
       </TabItem>
 
       <TabItem Header="Heatmap">
-        <ScrollViewer>
-          <StackPanel Margin="10" Spacing="2">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="10" Spacing="4">
             <TextBlock FontSize="16" FontWeight="Bold">Тепловая карта активности</TextBlock>
-            <TextBlock TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,8">
-              Цвет: зелёный (много) → жёлтый (мало) → тёмный (нет коммитов).
-            </TextBlock>
-
-            <!-- Строки: Пн..Вс -->
-            <ItemsControl ItemsSource="{Binding Heatmap.Rows}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <TextBlock Text="{Binding DayName}" Width="24" FontSize="12" VerticalAlignment="Center" />
-                    <ItemsControl ItemsSource="{Binding Cells}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <WrapPanel />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border Background="{Binding Color}" Width="12" Height="12" Margin="1"
-                                  ToolTip.Tip="{Binding Tooltip}" />
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel Orientation="Horizontal">
+              <!-- Подписи дней слева -->
+              <StackPanel x:Name="HeatmapDayLabelsPanel" Margin="0,16,4,0" />
+              <StackPanel>
+                <!-- Подписи месяцев сверху -->
+                <Canvas x:Name="HeatmapMonthCanvas" Height="16" />
+                <!-- Квадраты -->
+                <Canvas x:Name="HeatmapCanvas" />
+              </StackPanel>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

@@ -98,7 +98,10 @@ namespace GitAnalyzer.Views
                     case "Commits": vm.Commits.LoadData(); break;
                     case "Authors": vm.Authors.LoadData(); break;
                     case "Hotspots": vm.Hotspots.LoadData(20); break;
-                    case "Heatmap": vm.Heatmap.LoadData(); break;
+                    case "Heatmap":
+                    vm.Heatmap.LoadData();
+                    RenderHeatmap(vm);
+                    break;
                 }
             }
         }
@@ -122,7 +125,10 @@ namespace GitAnalyzer.Views
                 case "Commits": vm.Commits.LoadData(); break;
                 case "Authors": vm.Authors.LoadData(); break;
                 case "Hotspots": vm.Hotspots.LoadData(20); break;
-                case "Heatmap": vm.Heatmap.LoadData(); break;
+                case "Heatmap":
+                    vm.Heatmap.LoadData();
+                    RenderHeatmap(vm);
+                    break;
             }
         }
 private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
@@ -144,6 +150,108 @@ private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
                 vm.CodeStory.Generate();
+        }
+
+        private void RenderHeatmap(MainViewModel vm)
+        {
+            HeatmapCanvas.Children.Clear();
+            HeatmapMonthCanvas.Children.Clear();
+            HeatmapDayLabelsPanel.Children.Clear();
+
+            var commits = vm.GetOrLoadCommits();
+            var dayCount = vm.AnalyticsService.CountCommitsByDay(commits);
+
+            var parsed = new Dictionary<DateTime, int>();
+            if (dayCount != null)
+            {
+                foreach (var kv in dayCount)
+                {
+                    var parts = kv.Key.Split('-');
+                    if (parts.Length == 3 &&
+                        int.TryParse(parts[0], out var y) &&
+                        int.TryParse(parts[1], out var m) &&
+                        int.TryParse(parts[2], out var d))
+                    {
+                        parsed[new DateTime(y, m, d)] = kv.Value;
+                    }
+                }
+            }
+
+            var today = DateTime.Today;
+            var oneYearAgo = today.AddYears(-1);
+            var start = oneYearAgo;
+            while (start.DayOfWeek != DayOfWeek.Monday)
+                start = start.AddDays(-1);
+
+            int totalWeeks = (int)Math.Ceiling((today - start).TotalDays / 7.0);
+            const double step = 14;
+
+            HeatmapCanvas.Width = totalWeeks * step + 4;
+            HeatmapCanvas.Height = 7 * step;
+            HeatmapMonthCanvas.Width = totalWeeks * step + 4;
+
+            // Подписи дней: Пн, Ср, Пт
+            string[] dayNames = { "Пн", null, "Ср", null, "Пт", null, null };
+            for (int i = 0; i < 7; i++)
+            {
+                if (dayNames[i] != null)
+                    HeatmapDayLabelsPanel.Children.Add(new TextBlock { Text = dayNames[i], FontSize = 10, Width = 14, Height = 14 });
+                else
+                    HeatmapDayLabelsPanel.Children.Add(new TextBlock { Width = 14, Height = 14 });
+            }
+
+            // Подписи месяцев
+            var addedMonths = new HashSet<string>();
+            for (int w = 0; w < totalWeeks; w++)
+            {
+                var ws = start.AddDays(w * 7);
+                for (int d = 0; d < 7; d++)
+                {
+                    var dt = ws.AddDays(d);
+                    if (dt > today) break;
+                    string key = $"{dt.Year}-{dt.Month}";
+                    if (!addedMonths.Contains(key))
+                    {
+                        addedMonths.Add(key);
+                        var mtb = new TextBlock { Text = dt.ToString("MMM"), FontSize = 10 };
+                        Canvas.SetLeft(mtb, w * step);
+                        HeatmapMonthCanvas.Children.Add(mtb);
+                        break;
+                    }
+                }
+            }
+
+            // Квадраты
+            for (int w = 0; w < totalWeeks; w++)
+            {
+                var ws = start.AddDays(w * 7);
+                for (int dow = 0; dow < 7; dow++)
+                {
+                    var dt = ws.AddDays(dow);
+                    if (dt > today) continue;
+
+                    int count = parsed.TryGetValue(dt, out int v) ? v : 0;
+                    string color = count switch
+                    {
+                        > 10 => "#39d353",
+                        > 5  => "#26a641",
+                        > 2  => "#006d32",
+                        > 0  => "#0e4429",
+                        _    => "#161B22"
+                    };
+
+                    var border = new Border
+                    {
+                        Width = 12,
+                        Height = 12,
+                        Background = Avalonia.Media.Brush.Parse(color)
+                    };
+                    ToolTip.SetTip(border, $"{dt:dd.MM.yyyy}: {count} commits");
+                    Canvas.SetLeft(border, w * step);
+                    Canvas.SetTop(border, dow * step);
+                    HeatmapCanvas.Children.Add(border);
+                }
+            }
         }
     }
 }
