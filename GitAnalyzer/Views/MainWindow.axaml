@@ -137,13 +137,9 @@
             <TextBlock FontSize="16" FontWeight="Bold">Тепловая карта активности</TextBlock>
             <StackPanel Orientation="Horizontal">
               <!-- Подписи дней слева -->
-              <StackPanel x:Name="HeatmapDayLabelsPanel" Margin="0,16,4,0" />
-              <StackPanel>
-                <!-- Подписи месяцев сверху -->
-                <Canvas x:Name="HeatmapMonthCanvas" Height="16" />
-                <!-- Квадраты -->
-                <Canvas x:Name="HeatmapCanvas" />
-              </StackPanel>
+              <StackPanel x:Name="HeatmapDayLabelsPanel" Margin="0,16,4,0" Width="20" />
+              <!-- Canvas с сеткой -->
+              <Canvas x:Name="HeatmapRootCanvas" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

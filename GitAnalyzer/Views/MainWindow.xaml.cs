@@ -154,8 +154,7 @@ private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
 
         private void RenderHeatmap(MainViewModel vm)
         {
-            HeatmapCanvas.Children.Clear();
-            HeatmapMonthCanvas.Children.Clear();
+            HeatmapRootCanvas.Children.Clear();
             HeatmapDayLabelsPanel.Children.Clear();
 
             var commits = vm.GetOrLoadCommits();
@@ -185,22 +184,17 @@ private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
 
             int totalWeeks = (int)Math.Ceiling((today - start).TotalDays / 7.0);
             const double step = 14;
+            const double monthRow = 16; // Y отступ для клеток (ниже подписей месяцев)
 
-            HeatmapCanvas.Width = totalWeeks * step + 4;
-            HeatmapCanvas.Height = 7 * step;
-            HeatmapMonthCanvas.Width = totalWeeks * step + 4;
+            HeatmapRootCanvas.Width = totalWeeks * step;
+            HeatmapRootCanvas.Height = monthRow + 7 * step;
 
-            // Подписи дней: Пн, Ср, Пт
-            string[] dayNames = { "Пн", null, "Ср", null, "Пт", null, null };
+            // Подписи дней: Пн..Вс (слева, выровнены по строкам клеток)
+            string[] dayNames = { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
             for (int i = 0; i < 7; i++)
-            {
-                if (dayNames[i] != null)
-                    HeatmapDayLabelsPanel.Children.Add(new TextBlock { Text = dayNames[i], FontSize = 10, Width = 14, Height = 14 });
-                else
-                    HeatmapDayLabelsPanel.Children.Add(new TextBlock { Width = 14, Height = 14 });
-            }
+                HeatmapDayLabelsPanel.Children.Add(new TextBlock { Text = dayNames[i], FontSize = 10, Width = 16, Height = 14 });
 
-            // Подписи месяцев
+            // Подписи месяцев (Y=0, над клетками)
             var addedMonths = new HashSet<string>();
             for (int w = 0; w < totalWeeks; w++)
             {
@@ -215,13 +209,14 @@ private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
                         addedMonths.Add(key);
                         var mtb = new TextBlock { Text = dt.ToString("MMM"), FontSize = 10 };
                         Canvas.SetLeft(mtb, w * step);
-                        HeatmapMonthCanvas.Children.Add(mtb);
+                        Canvas.SetTop(mtb, 0);
+                        HeatmapRootCanvas.Children.Add(mtb);
                         break;
                     }
                 }
             }
 
-            // Квадраты
+            // Квадраты (Y = monthRow + день_недели * step)
             for (int w = 0; w < totalWeeks; w++)
             {
                 var ws = start.AddDays(w * 7);
@@ -248,8 +243,8 @@ private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
                     };
                     ToolTip.SetTip(border, $"{dt:dd.MM.yyyy}: {count} commits");
                     Canvas.SetLeft(border, w * step);
-                    Canvas.SetTop(border, dow * step);
-                    HeatmapCanvas.Children.Add(border);
+                    Canvas.SetTop(border, monthRow + dow * step);
+                    HeatmapRootCanvas.Children.Add(border);
                 }
             }
         }
