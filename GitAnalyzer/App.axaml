@@ -1,13 +1,17 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="GitAnalyzer.App">
+  <Application.Resources>
+    <SolidColorBrush x:Key="StatCardBackground" Color="#1e1e2e" />
+    <SolidColorBrush x:Key="StatCardBorder" Color="#313244" />
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
 
     <Style Selector="Border.StatCard">
-      <Setter Property="Background" Value="#1e1e2e" />
-      <Setter Property="BorderBrush" Value="#313244" />
+      <Setter Property="Background" Value="{DynamicResource StatCardBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StatCardBorder}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="16" />

@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Input;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.Input;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -26,7 +28,8 @@ namespace GitAnalyzer.Views
             {
                 if (DataContext is MainViewModel vm)
                 {
-                    vm.OpenRepository(result);
+                    vm.IsLoading = true;
+                    await System.Threading.Tasks.Task.Run(() => vm.OpenRepository(result));
                     // Если уже на Dashboard — индекс 0 не стреляет OnTabChanged, обновляем вручную
                     if (MainTabs.SelectedIndex != 0)
                         MainTabs.SelectedIndex = 0;
@@ -110,6 +113,26 @@ namespace GitAnalyzer.Views
         {
             var about = new AboutWindow();
             await about.ShowDialog(this);
+        }
+
+        private void OnToggleThemeClick(object? sender, RoutedEventArgs e)
+        {
+            if (Application.Current == null) return;
+            bool isDark = Application.Current.RequestedThemeVariant == ThemeVariant.Dark;
+            Application.Current.RequestedThemeVariant = isDark ? ThemeVariant.Light : ThemeVariant.Dark;
+
+            // Обновляем цвета StatCard в ресурсах приложения
+            var newBg = isDark
+                ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(255, 255, 255))
+                : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(30, 30, 46));
+            var newBorder = isDark
+                ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(208, 208, 208))
+                : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(49, 50, 68));
+
+            if (Application.Current.Resources.TryGetResource("StatCardBackground", null, out _))
+                Application.Current.Resources["StatCardBackground"] = newBg;
+            if (Application.Current.Resources.TryGetResource("StatCardBorder", null, out _))
+                Application.Current.Resources["StatCardBorder"] = newBorder;
         }
 
         private void OnTabChanged(object? sender, SelectionChangedEventArgs e)

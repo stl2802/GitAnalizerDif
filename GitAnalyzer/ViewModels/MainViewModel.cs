@@ -92,17 +92,15 @@ namespace GitAnalyzer.ViewModels
             if (ok)
             {
                 CurrentRepoPath = path;
-                Console.WriteLine("Репозиторий открыт: " + path);
                 IsLoading = true;
+                Console.WriteLine("Репозиторий открыт: " + path);
 
-                // Загружаем коммиты с diff
                 var commits = GitService.GetCommitsWithDiff();
                 CachedCommits = commits;
                 _cacheLoaded = true;
                 _cacheLoading = false;
                 Console.WriteLine($"Загружено {commits.Count} коммитов");
 
-                // Обновляем Dashboard
                 Dashboard.LoadData();
                 Heatmap.LoadData();
                 IsLoading = false;
