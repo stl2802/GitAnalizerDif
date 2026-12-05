@@ -77,3 +77,4 @@ C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer\obj\Debug\net10.0\refint
 C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer\obj\Debug\net10.0\GitAnaly.E1F7ED25.Up2Date
 C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer\obj\Debug\net10.0\GitAnalyzer.genruntimeconfig.cache
 C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer\obj\Debug\net10.0\ref\GitAnalyzer.dll
+C:\home\programm\wer\project\GitAnalizerDif\GitAnalyzer\obj\Debug\net10.0\GitAnalyzer.sourcelink.json

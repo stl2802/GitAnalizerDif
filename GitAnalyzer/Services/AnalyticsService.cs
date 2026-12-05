@@ -95,20 +95,18 @@ namespace GitAnalyzer.Services
 
         public Dictionary<DateTime, int> GetCodeGrowth(List<CommitInfo> commits)
         {
+            var sorted = new List<CommitInfo>(commits);
+            sorted.Sort((a, b) => a.Date.CompareTo(b.Date));
+
             var growth = new Dictionary<DateTime, int>();
             int total = 0;
 
-            for (int i = 0; i < commits.Count - 1; i++)
-                for (int j = i + 1; j < commits.Count; j++)
-                    if (commits[j].Date < commits[i].Date)
-                    {
-                        var t = commits[i]; commits[i] = commits[j]; commits[j] = t;
-                    }
-
-            foreach (var c in commits)
+            foreach (var c in sorted)
             {
                 total += c.AddedLines - c.DeletedLines;
-                growth[c.Date] = total;
+                // Ключ по дате без времени, чтобы группировать по дням
+                var dayKey = c.Date.Date;
+                growth[dayKey] = total;
             }
             return growth;
         }
