@@ -37,70 +37,73 @@ namespace GitAnalyzer.Services
 
         public BurnoutReport AnalyzeBurnout(List<CommitInfo> commits, string author)
         {
-            var report = new BurnoutReport(author);
             try
             {
-                var authorCommits = new List<CommitInfo>();
-                foreach (var c in commits)
-                    if (c.Author == author) authorCommits.Add(c);
-
-                string json = SerializeCommits(authorCommits);
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-                var response = _http.PostAsync(_baseUrl + "/burnout", content)
-                    .ConfigureAwait(false).GetAwaiter().GetResult();
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var body = response.Content.ReadAsStringAsync()
-                        .ConfigureAwait(false).GetAwaiter().GetResult();
-                    var result = JsonSerializer.Deserialize<BurnoutResponse>(body);
-                    if (result != null)
-                    {
-                        report.WeeklyStressLevels = result.weekly_stress ?? new List<double>();
-                        report.WeekLabels = result.week_labels ?? new List<string>();
-                        report.Summary = result.summary ?? "";
-                        report.OverallScore = result.overall_score;
-                    }
-                }
-                Console.WriteLine($"Burnout для {author} — {authorCommits.Count} коммитов");
+                return AnalyzeBurnoutAsync(commits, author).GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Ошибка ML (/burnout): " + ex.Message);
+                return new BurnoutReport(author);
             }
-            return report;
+        }
+
+        public async Task<BurnoutReport> AnalyzeBurnoutAsync(List<CommitInfo> commits, string author)
+        {
+            var authorCommits = commits.Where(c => c.Author == author).ToList();
+            if (authorCommits.Count == 0)
+                throw new InvalidOperationException("У выбранного автора нет коммитов.");
+
+            var result = await PostCommitsAsync<BurnoutResponse>("/burnout", authorCommits)
+                .ConfigureAwait(false);
+            return new BurnoutReport(author)
+            {
+                WeeklyStressLevels = result.weekly_stress ?? new List<double>(),
+                WeekLabels = result.week_labels ?? new List<string>(),
+                Summary = result.summary ?? "",
+                OverallScore = result.overall_score
+            };
         }
 
         public CodeStory GenerateCodeStory(List<CommitInfo> commits)
         {
-            var story = new CodeStory();
             try
             {
-                string json = SerializeCommits(commits);
-                var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-                var response = _http.PostAsync(_baseUrl + "/codestory", content)
-                    .ConfigureAwait(false).GetAwaiter().GetResult();
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var body = response.Content.ReadAsStringAsync()
-                        .ConfigureAwait(false).GetAwaiter().GetResult();
-                    var result = JsonSerializer.Deserialize<CodeStoryResponse>(body);
-                    if (result != null)
-                    {
-                        story.Title = result.title ?? "";
-                        story.Chapters = result.chapters ?? new List<string>();
-                        story.FullText = result.full_text ?? "";
-                    }
-                }
+                return GenerateCodeStoryAsync(commits).GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Ошибка ML (/codestory): " + ex.Message);
+                return new CodeStory();
             }
-            return story;
+        }
+
+        public async Task<CodeStory> GenerateCodeStoryAsync(List<CommitInfo> commits)
+        {
+            var result = await PostCommitsAsync<CodeStoryResponse>("/codestory", commits)
+                .ConfigureAwait(false);
+            return new CodeStory
+            {
+                Title = result.title ?? "",
+                Chapters = result.chapters ?? new List<string>(),
+                FullText = result.full_text ?? ""
+            };
+        }
+
+        private async Task<T> PostCommitsAsync<T>(string endpoint, List<CommitInfo> commits)
+            where T : class
+        {
+            if (commits.Count == 0)
+                throw new InvalidOperationException("В репозитории нет коммитов.");
+
+            var json = await Task.Run(() => SerializeCommits(commits)).ConfigureAwait(false);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var response = await _http.PostAsync(_baseUrl + endpoint, content)
+                .ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            return JsonSerializer.Deserialize<T>(body)
+                ?? throw new InvalidOperationException("ML-сервис вернул пустой ответ.");
         }
 
         private string SerializeCommits(List<CommitInfo> commits)

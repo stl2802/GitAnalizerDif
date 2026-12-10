@@ -129,6 +129,8 @@ namespace GitAnalyzer.ViewModels
             _cacheLoaded = true;
             CurrentRepoPath = path;
             Dashboard.LoadData();
+            Burnout.UpdateAuthors(commits);
+            CodeStory.Clear();
         }
 
         public List<CommitInfo> GetOrLoadCommits()
@@ -148,6 +150,8 @@ namespace GitAnalyzer.ViewModels
         {
             CachedCommits = new List<CommitInfo>();
             _cacheLoaded = false;
+            Burnout.UpdateAuthors(CachedCommits);
+            CodeStory.Clear();
         }
     }
 }

@@ -159,16 +159,16 @@ namespace GitAnalyzer.Views
                 vm.Commits.LoadDiff(commit.Sha);
         }
 
-        private void OnBurnoutClick(object? sender, RoutedEventArgs e)
+        private async void OnBurnoutClick(object? sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm && !vm.IsLoading)
-                vm.Burnout.Analyze("");
+                await vm.Burnout.AnalyzeAsync();
         }
 
-        private void OnCodeStoryClick(object? sender, RoutedEventArgs e)
+        private async void OnCodeStoryClick(object? sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm && !vm.IsLoading)
-                vm.CodeStory.Generate();
+                await vm.CodeStory.GenerateAsync();
         }
 
         private void RenderHeatmap(MainViewModel vm)

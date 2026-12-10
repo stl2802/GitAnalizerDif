@@ -122,6 +122,36 @@ public class MlClientTests
     }
 
     [Fact]
+    public async Task AnalyzeBurnoutAsync_SendsOnlySelectedAuthor()
+    {
+        var commits = SampleCommits;
+        commits.Add(new CommitInfo { Sha = "other", Author = "bob" });
+        var handler = new Mock<HttpMessageHandler>();
+        string? requestBody = null;
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .Returns(async (HttpRequestMessage request, CancellationToken token) =>
+            {
+                requestBody = await request.Content!.ReadAsStringAsync(token);
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"summary\":\"Готово\"}")
+                };
+            });
+        var client = new MlClient("http://localhost:8765");
+        SetHttpClient(client, handler.Object);
+
+        var report = await client.AnalyzeBurnoutAsync(commits, "alice");
+
+        Assert.Equal("Готово", report.Summary);
+        Assert.NotNull(requestBody);
+        using var requestJson = JsonDocument.Parse(requestBody);
+        var sentCommit = Assert.Single(requestJson.RootElement.GetProperty("commits").EnumerateArray());
+        Assert.Equal("alice", sentCommit.GetProperty("author").GetString());
+    }
+
+    [Fact]
     public void GenerateCodeStory_ReturnsStory_OnSuccess()
     {
         var storyResponse = new

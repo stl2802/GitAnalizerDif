@@ -1,25 +1,49 @@
-using System;
+using CommunityToolkit.Mvvm.ComponentModel;
 using GitAnalyzer.Models;
 
 namespace GitAnalyzer.ViewModels
 {
-    /// <summary>
-    /// Экран "Code Story" — нарратив истории проекта.
-    /// </summary>
-    public class CodeStoryViewModel
+    public partial class CodeStoryViewModel : ObservableObject
     {
-        private MainViewModel _main;
-        public CodeStory Story { get; private set; }
+        private readonly MainViewModel _main;
+
+        [ObservableProperty] private CodeStory? _story;
+        [ObservableProperty] private string _status = "";
+        [ObservableProperty] private bool _isBusy;
 
         public CodeStoryViewModel(MainViewModel main) { _main = main; }
 
-        /// <summary>
-        /// Запросить генерацию истории проекта.
-        /// </summary>
-        public void Generate()
+        public void Clear()
         {
+            Story = null;
+            Status = "";
+        }
+
+        public async Task GenerateAsync()
+        {
+            if (IsBusy) return;
             var commits = _main.GetOrLoadCommits();
-            Story = _main.MlClient.GenerateCodeStory(commits);
+            IsBusy = true;
+            Story = null;
+            Status = "Генерируем историю…";
+            try
+            {
+                var story = await _main.MlClient.GenerateCodeStoryAsync(commits);
+                if (ReferenceEquals(commits, _main.CachedCommits))
+                {
+                    Story = story;
+                    Status = "";
+                }
+            }
+            catch (Exception ex)
+            {
+                if (ReferenceEquals(commits, _main.CachedCommits))
+                    Status = "Ошибка генерации. " + ex.Message;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
     }
 }

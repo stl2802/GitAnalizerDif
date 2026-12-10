@@ -189,10 +189,14 @@
             Анализирует паттерны коммитов разработчика и определяет уровень стресса.
             Требует запущенный ML-сервис (Python).
           </TextBlock>
-          <Button Content="Analyze Burnout" Click="OnBurnoutClick" />
+          <ComboBox PlaceholderText="Выберите автора" ItemsSource="{Binding Burnout.Authors}"
+                    SelectedItem="{Binding Burnout.SelectedAuthor, Mode=TwoWay}"
+                    IsEnabled="{Binding !Burnout.IsBusy}" />
+          <Button Content="Analyze Burnout" Click="OnBurnoutClick" IsEnabled="{Binding !Burnout.IsBusy}" />
+          <TextBlock Text="{Binding Burnout.Status}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Burnout.Report.OverallScore, StringFormat='Overall Score: {0:F2}'}" />
           <ScrollViewer MaxHeight="400">
-            <TextBox Text="{Binding Burnout.Report.Summary}" TextWrapping="Wrap" IsReadOnly="True" />
+            <TextBlock Text="{Binding Burnout.Report.Summary}" TextWrapping="Wrap" />
           </ScrollViewer>
         </StackPanel>
       </TabItem>
@@ -204,10 +208,11 @@
             Генерирует текстовую историю развития проекта на основе коммитов.
             Требует запущенный ML-сервис (Python).
           </TextBlock>
-          <Button Content="Generate Story" Click="OnCodeStoryClick" />
+          <Button Content="Generate Story" Click="OnCodeStoryClick" IsEnabled="{Binding !CodeStory.IsBusy}" />
+          <TextBlock Text="{Binding CodeStory.Status}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding CodeStory.Story.Title}" FontSize="16" FontWeight="Bold" />
           <ScrollViewer MaxHeight="500">
-            <TextBox Text="{Binding CodeStory.Story.FullText}" TextWrapping="Wrap" IsReadOnly="True" />
+            <TextBlock Text="{Binding CodeStory.Story.FullText}" TextWrapping="Wrap" />
           </ScrollViewer>
         </StackPanel>
       </TabItem>
