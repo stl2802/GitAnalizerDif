@@ -1,15 +1,13 @@
 using System;
-using System.Linq;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using GitAnalyzer.Models;
-using GitAnalyzer.Services;
 
 namespace GitAnalyzer.ViewModels
 {
     public class DashboardViewModel : INotifyPropertyChanged
     {
-        private MainViewModel _main;
+        private readonly MainViewModel _main;
+        private bool _checkingMlStatus;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -46,23 +44,45 @@ namespace GitAnalyzer.ViewModels
         public void LoadData()
         {
             var commits = _main.GetOrLoadCommits();
-            RepoPath = _main.CurrentRepoPath ?? "";
+            var authors = new HashSet<string>();
+            int added = 0, deleted = 0, files = 0;
+            DateTime first = DateTime.MaxValue, last = DateTime.MinValue;
 
-            TotalCommits = commits.Count;
-            TotalAuthors = commits.Select(c => c.Author).Distinct().Count();
-            TotalAddedLines = commits.Sum(c => c.AddedLines);
-            TotalDeletedLines = commits.Sum(c => c.DeletedLines);
-            TotalFiles = commits.Sum(c => c.FilesChanged);
-
-            if (commits.Count > 0)
+            foreach (var commit in commits)
             {
-                FirstCommit = commits.Min(c => c.Date).ToString("dd.MM.yyyy");
-                LastCommit = commits.Max(c => c.Date).ToString("dd.MM.yyyy");
+                authors.Add(commit.Author);
+                added += commit.AddedLines;
+                deleted += commit.DeletedLines;
+                files += commit.FilesChanged;
+                if (commit.Date < first) first = commit.Date;
+                if (commit.Date > last) last = commit.Date;
             }
 
-            MlStatus = _main.MlClient.IsAvailable()
-                ? "ML сервис: доступен"
-                : "ML сервис: недоступен (работаем без ML)";
+            RepoPath = _main.CurrentRepoPath;
+            TotalCommits = commits.Count;
+            TotalAuthors = authors.Count;
+            TotalAddedLines = added;
+            TotalDeletedLines = deleted;
+            TotalFiles = files;
+            FirstCommit = commits.Count == 0 ? "" : first.ToString("dd.MM.yyyy");
+            LastCommit = commits.Count == 0 ? "" : last.ToString("dd.MM.yyyy");
+        }
+
+        public async Task CheckMlStatusAsync()
+        {
+            if (_checkingMlStatus) return;
+
+            _checkingMlStatus = true;
+            try
+            {
+                MlStatus = await _main.MlClient.IsAvailableAsync()
+                    ? "ML сервис: доступен"
+                    : "ML сервис: недоступен (работаем без ML)";
+            }
+            finally
+            {
+                _checkingMlStatus = false;
+            }
         }
     }
 }

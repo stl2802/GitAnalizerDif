@@ -45,7 +45,6 @@ namespace GitAnalyzer.ViewModels
         // Кеш коммитов
         public List<CommitInfo> CachedCommits { get; private set; } = new();
         private bool _cacheLoaded;
-        private bool _cacheLoading;
 
         public MainViewModel()
         {
@@ -62,7 +61,7 @@ namespace GitAnalyzer.ViewModels
             CodeStory = new CodeStoryViewModel(this);
         }
 
-        public void Init()
+        public async Task InitAsync()
         {
             CurrentTabIndex = 0;
             // Автооткрытие репозитория для отладки
@@ -72,8 +71,7 @@ namespace GitAnalyzer.ViewModels
             {
                 if (Directory.Exists(Path.Combine(dir.FullName, ".git")))
                 {
-                    OpenRepository(dir.FullName);
-                    Console.WriteLine("Автооткрыт репозиторий: " + dir.FullName);
+                    await OpenRepositoryAsync(dir.FullName);
                     break;
                 }
                 dir = dir.Parent;
@@ -82,41 +80,63 @@ namespace GitAnalyzer.ViewModels
 
         public bool OpenRepository(string path)
         {
-            GitService.Close();
-            CachedCommits = new List<CommitInfo>();
-            _cacheLoaded = false;
-            _cacheLoading = false;
-            CurrentRepoPath = "";
+            var commits = ReadRepository(path);
+            if (commits == null) return false;
+            ApplyRepository(path, commits);
+            return true;
+        }
 
-            bool ok = GitService.OpenRepository(path);
-            if (ok)
+        public async Task<bool> OpenRepositoryAsync(string path)
+        {
+            if (IsLoading) return false;
+            IsLoading = true;
+            try
             {
-                CurrentRepoPath = path;
-                IsLoading = true;
-                Console.WriteLine("Репозиторий открыт: " + path);
-
-                var commits = GitService.GetCommitsWithDiff();
-                CachedCommits = commits;
-                _cacheLoaded = true;
-                _cacheLoading = false;
-                Console.WriteLine($"Загружено {commits.Count} коммитов");
-
-                Dashboard.LoadData();
-                Heatmap.LoadData();
+                var commits = await Task.Run(() => ReadRepository(path));
+                if (commits == null) return false;
+                ApplyRepository(path, commits);
+                return true;
+            }
+            finally
+            {
                 IsLoading = false;
             }
-            return ok;
+        }
+
+        public async Task RefreshAsync()
+        {
+            if (IsLoading || CurrentRepoPath.Length == 0) return;
+            IsLoading = true;
+            try
+            {
+                var commits = await Task.Run(GitService.GetCommitsWithDiff);
+                ApplyRepository(CurrentRepoPath, commits);
+            }
+            finally
+            {
+                IsLoading = false;
+            }
+        }
+
+        private List<CommitInfo>? ReadRepository(string path)
+        {
+            return GitService.OpenRepository(path) ? GitService.GetCommitsWithDiff() : null;
+        }
+
+        private void ApplyRepository(string path, List<CommitInfo> commits)
+        {
+            CachedCommits = commits;
+            _cacheLoaded = true;
+            CurrentRepoPath = path;
+            Dashboard.LoadData();
         }
 
         public List<CommitInfo> GetOrLoadCommits()
         {
-            if (!_cacheLoaded && !_cacheLoading)
+            if (!_cacheLoaded)
             {
-                _cacheLoading = true;
                 CachedCommits = GitService.GetCommitsWithDiff();
                 _cacheLoaded = true;
-                _cacheLoading = false;
-                Console.WriteLine($"GetOrLoadCommits: {CachedCommits.Count} коммитов");
             }
             return CachedCommits;
         }

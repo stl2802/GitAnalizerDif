@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using GitAnalyzer.Models;
@@ -11,7 +10,7 @@ namespace GitAnalyzer.ViewModels
         public event PropertyChangedEventHandler? PropertyChanged;
         private void Notify([CallerMemberName] string p = "") => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(p));
 
-        public ObservableCollection<CommitInfo> Commits { get; } = new();
+        public IReadOnlyList<CommitInfo> Commits { get; private set; } = Array.Empty<CommitInfo>();
 
         private string _diffContent = "";
         public string DiffContent { get => _diffContent; set { _diffContent = value; Notify(); } }
@@ -20,10 +19,11 @@ namespace GitAnalyzer.ViewModels
 
         public void LoadData()
         {
-            Commits.Clear();
-            foreach (var c in _main.GetOrLoadCommits())
-                Commits.Add(c);
+            var commits = _main.GetOrLoadCommits();
+            if (ReferenceEquals(Commits, commits)) return;
+            Commits = commits;
             DiffContent = "";
+            Notify(nameof(Commits));
         }
 
         public void LoadDiff(string sha)

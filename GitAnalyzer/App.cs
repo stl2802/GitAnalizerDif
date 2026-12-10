@@ -20,12 +20,10 @@ namespace GitAnalyzer
         {
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             {
-                var mainVm = new MainViewModel();
                 desktop.MainWindow = new MainWindow
                 {
-                    DataContext = mainVm
+                    DataContext = new MainViewModel()
                 };
-                mainVm.Init();
             }
 
             base.OnFrameworkInitializationCompleted();

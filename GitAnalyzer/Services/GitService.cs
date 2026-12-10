@@ -8,13 +8,16 @@ namespace GitAnalyzer.Services
 {
     public class GitService
     {
-        private Repository _repo;
+        private Repository? _repo;
+        private Dictionary<(string Commit, string? Parent), (int Added, int Deleted, int Files)> _diffStats = new();
 
         public bool OpenRepository(string path)
         {
             try
             {
-                _repo = new Repository(path);
+                var repo = new Repository(path);
+                Close();
+                _repo = repo;
                 return true;
             }
             catch (Exception ex)
@@ -56,7 +59,10 @@ namespace GitAnalyzer.Services
             try
             {
                 if (_repo == null) return commits;
-                foreach (var c in _repo.Head.Commits)
+                var head = _repo.Head;
+                var branch = head.FriendlyName;
+                var stats = new Dictionary<(string Commit, string? Parent), (int Added, int Deleted, int Files)>();
+                foreach (var c in head.Commits)
                 {
                     var info = new CommitInfo
                     {
@@ -65,34 +71,36 @@ namespace GitAnalyzer.Services
                         Email = c.Author.Email,
                         Date = c.Author.When.DateTime,
                         Message = c.MessageShort,
-                        Branch = _repo.Head.FriendlyName
+                        Branch = branch
                     };
-                    FillCommitDiff(c, info);
+                    try
+                    {
+                        var parent = c.Parents.FirstOrDefault();
+                        // У shallow-клона первый родитель может появиться после fetch.
+                        var key = (info.Sha, parent?.Sha);
+                        if (!_diffStats.TryGetValue(key, out var diff))
+                        {
+                            var parentTree = parent?.Tree;
+                            using var patch = _repo.Diff.Compare<Patch>(parentTree, c.Tree);
+                            using var changes = _repo.Diff.Compare<TreeChanges>(parentTree, c.Tree);
+                            diff = (patch.LinesAdded, patch.LinesDeleted, changes.Count());
+                        }
+                        stats[key] = diff;
+                        (info.AddedLines, info.DeletedLines, info.FilesChanged) = diff;
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Ошибка diff для коммита " + info.Sha[..7] + ": " + ex.Message);
+                    }
                     commits.Add(info);
                 }
+                _diffStats = stats;
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Ошибка чтения коммитов с diff: " + ex.Message);
             }
             return commits;
-        }
-
-        private void FillCommitDiff(Commit commit, CommitInfo info)
-        {
-            try
-            {
-                Tree? parentTree = commit.Parents.FirstOrDefault()?.Tree;
-                using var patch = _repo.Diff.Compare<Patch>(parentTree, commit.Tree);
-                info.AddedLines = (int)patch.LinesAdded;
-                info.DeletedLines = (int)patch.LinesDeleted;
-                using var changes = _repo.Diff.Compare<TreeChanges>(parentTree, commit.Tree);
-                info.FilesChanged = changes.Count();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Ошибка diff для коммита " + info.Sha[..7] + ": " + ex.Message);
-            }
         }
 
         public string GetDiff(string sha)
@@ -159,8 +167,7 @@ namespace GitAnalyzer.Services
             try
             {
                 var result = Repository.Clone(url, localPath);
-                _repo = new Repository(result);
-                return true;
+                return OpenRepository(result);
             }
             catch (Exception ex)
             {
@@ -173,6 +180,7 @@ namespace GitAnalyzer.Services
         {
             _repo?.Dispose();
             _repo = null;
+            _diffStats.Clear();
         }
     }
 }

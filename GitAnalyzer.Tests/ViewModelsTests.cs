@@ -1,4 +1,5 @@
 using GitAnalyzer.ViewModels;
+using LibGit2Sharp;
 
 namespace GitAnalyzer.Tests;
 
@@ -194,6 +195,48 @@ public class ViewModelsTests
         var result = main.OpenRepository("C:\\nonexistent\\path");
 
         Assert.False(result);
+    }
+
+    [Fact]
+    public async Task MainViewModel_RefreshAsync_UpdatesDashboardAfterNewCommit()
+    {
+        var directory = Directory.CreateTempSubdirectory("gitanalyzer-refresh-");
+        var main = new MainViewModel();
+        try
+        {
+            Repository.Init(directory.FullName);
+            using var repo = new Repository(directory.FullName);
+            var author = new Signature("Test", "test@example.com", DateTimeOffset.UtcNow);
+            var filePath = Path.Combine(directory.FullName, "sample.txt");
+            File.WriteAllText(filePath, "first\n");
+            Commands.Stage(repo, "sample.txt");
+            repo.Commit("First commit", author, author);
+
+            Assert.True(await main.OpenRepositoryAsync(directory.FullName));
+            Assert.Equal(1, main.Dashboard.TotalCommits);
+            Assert.Equal(1, main.Dashboard.TotalAddedLines);
+
+            File.AppendAllText(filePath, "second\n");
+            Commands.Stage(repo, "sample.txt");
+            var secondCommit = repo.Commit("Second commit", author, author);
+
+            await main.RefreshAsync();
+            Assert.False(main.IsLoading);
+            Assert.Equal(2, main.Dashboard.TotalCommits);
+            Assert.Equal(2, main.Dashboard.TotalAddedLines);
+            Assert.Equal(2, main.Dashboard.TotalFiles);
+            Assert.Equal(secondCommit.Sha, main.CachedCommits[0].Sha);
+
+            await main.RefreshAsync();
+            Assert.Equal(2, main.Dashboard.TotalAddedLines);
+        }
+        finally
+        {
+            main.GitService.Close();
+            foreach (var file in directory.EnumerateFiles("*", SearchOption.AllDirectories))
+                file.IsReadOnly = false;
+            directory.Delete(recursive: true);
+        }
     }
 
     [Fact]

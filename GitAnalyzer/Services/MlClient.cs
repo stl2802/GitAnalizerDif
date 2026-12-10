@@ -18,12 +18,15 @@ namespace GitAnalyzer.Services
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         }
 
-        public bool IsAvailable()
+        public bool IsAvailable() => IsAvailableAsync().GetAwaiter().GetResult();
+
+        public async Task<bool> IsAvailableAsync()
         {
             try
             {
-                var response = _http.GetAsync(_baseUrl + "/health")
-                    .ConfigureAwait(false).GetAwaiter().GetResult();
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                using var response = await _http.GetAsync(_baseUrl + "/health", timeout.Token)
+                    .ConfigureAwait(false);
                 return response.IsSuccessStatusCode;
             }
             catch

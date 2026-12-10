@@ -9,7 +9,7 @@
   <Grid RowDefinitions="Auto,Auto,*">
     <Menu Grid.Row="0">
       <MenuItem Header="_File">
-        <MenuItem Header="_Open Repository..." Click="OnOpenRepoClick" />
+        <MenuItem Header="_Open Repository..." Click="OnOpenRepoClick" IsEnabled="{Binding !IsLoading}" />
         <Separator />
         <MenuItem Header="_Exit" Click="OnExitClick" />
       </MenuItem>
@@ -20,8 +20,8 @@
     </Menu>
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="4,2" Spacing="4">
-      <Button Content="Open" Click="OnOpenRepoClick" />
-      <Button Content="Refresh" Click="OnRefreshClick" />
+      <Button Content="Open" Click="OnOpenRepoClick" IsEnabled="{Binding !IsLoading}" />
+      <Button Content="Refresh" Click="OnRefreshClick" IsEnabled="{Binding !IsLoading}" />
       <Button Content="About" Click="OnAboutClick" />
       <Button Content="🌙/☀️" Click="OnToggleThemeClick" ToolTip.Tip="Переключить тему" />
       <Separator Width="2" />

@@ -14,27 +14,32 @@ namespace GitAnalyzer.Views
         public MainWindow()
         {
             InitializeComponent();
+            Opened += OnWindowOpened;
+        }
+
+        private async void OnWindowOpened(object? sender, EventArgs e)
+        {
+            if (DataContext is not MainViewModel vm) return;
+            var mlCheck = vm.Dashboard.CheckMlStatusAsync();
+            await vm.InitAsync();
+            LoadSelectedTab(vm);
+            await mlCheck;
         }
 
         private async void OnOpenRepoClick(object? sender, RoutedEventArgs e)
         {
+            if (DataContext is not MainViewModel vm || vm.IsLoading) return;
             var dialog = new OpenFolderDialog
             {
                 Title = "Select Git Repository"
             };
 
             var result = await dialog.ShowAsync(this);
-            if (!string.IsNullOrEmpty(result))
-            {
-                if (DataContext is MainViewModel vm)
-                {
-                    vm.IsLoading = true;
-                    await System.Threading.Tasks.Task.Run(() => vm.OpenRepository(result));
-                    // Если уже на Dashboard — индекс 0 не стреляет OnTabChanged, обновляем вручную
-                    if (MainTabs.SelectedIndex != 0)
-                        MainTabs.SelectedIndex = 0;
-                }
-            }
+            if (string.IsNullOrEmpty(result) || vm.IsLoading) return;
+            if (await vm.OpenRepositoryAsync(result))
+                MainTabs.SelectedIndex = 0;
+            else
+                LoadSelectedTab(vm);
         }
 
         private void OnExitClick(object? sender, RoutedEventArgs e)
@@ -79,34 +84,23 @@ namespace GitAnalyzer.Views
 
         private void OnCloseRepoClick(object? sender, RoutedEventArgs e)
         {
-            if (DataContext is MainViewModel vm)
+            if (DataContext is MainViewModel vm && !vm.IsLoading)
             {
                 vm.GitService.Close();
                 vm.CurrentRepoPath = "";
                 vm.InvalidateCache();
                 vm.Dashboard.LoadData();
+                LoadSelectedTab(vm);
             }
         }
 
-        private void OnRefreshClick(object? sender, RoutedEventArgs e)
+        private async void OnRefreshClick(object? sender, RoutedEventArgs e)
         {
-            if (DataContext is MainViewModel vm)
-            {
-                vm.InvalidateCache();
-                vm.GetOrLoadCommits();
-                var tab = MainTabs.SelectedItem as TabItem;
-                switch (tab?.Header?.ToString())
-                {
-                    case "Dashboard": vm.Dashboard.LoadData(); break;
-                    case "Commits": vm.Commits.LoadData(); break;
-                    case "Authors": vm.Authors.LoadData(); break;
-                    case "Hotspots": vm.Hotspots.LoadData(20); break;
-                    case "Heatmap":
-                    vm.Heatmap.LoadData();
-                    RenderHeatmap(vm);
-                    break;
-                }
-            }
+            if (DataContext is not MainViewModel vm || vm.IsLoading) return;
+            var mlCheck = vm.Dashboard.CheckMlStatusAsync();
+            await vm.RefreshAsync();
+            LoadSelectedTab(vm);
+            await mlCheck;
         }
 
         private async void OnAboutClick(object? sender, RoutedEventArgs e)
@@ -138,25 +132,27 @@ namespace GitAnalyzer.Views
         private void OnTabChanged(object? sender, SelectionChangedEventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;
-            if (e.AddedItems.Count == 0) return;
-            if (vm.IsLoading) return;
+            if (e.Source != MainTabs || vm.IsLoading) return;
+            LoadSelectedTab(vm);
+        }
 
-            var tab = e.AddedItems[0] as TabItem;
+        private void LoadSelectedTab(MainViewModel vm)
+        {
+            var tab = MainTabs.SelectedItem as TabItem;
             switch (tab?.Header?.ToString())
             {
-                case "Dashboard": vm.Dashboard.LoadData(); break;
                 case "Commits": vm.Commits.LoadData(); break;
                 case "Authors": vm.Authors.LoadData(); break;
                 case "Hotspots": vm.Hotspots.LoadData(20); break;
                 case "Heatmap":
-                    vm.Heatmap.LoadData();
                     RenderHeatmap(vm);
                     break;
             }
         }
-private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
+
+        private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
         {
-            if (DataContext is not MainViewModel vm) return;
+            if (DataContext is not MainViewModel vm || vm.IsLoading) return;
             if (e.AddedItems.Count == 0) return;
 
             if (e.AddedItems[0] is GitAnalyzer.Models.CommitInfo commit)
@@ -165,13 +161,13 @@ private void OnCommitSelected(object? sender, SelectionChangedEventArgs e)
 
         private void OnBurnoutClick(object? sender, RoutedEventArgs e)
         {
-            if (DataContext is MainViewModel vm)
+            if (DataContext is MainViewModel vm && !vm.IsLoading)
                 vm.Burnout.Analyze("");
         }
 
         private void OnCodeStoryClick(object? sender, RoutedEventArgs e)
         {
-            if (DataContext is MainViewModel vm)
+            if (DataContext is MainViewModel vm && !vm.IsLoading)
                 vm.CodeStory.Generate();
         }
 
