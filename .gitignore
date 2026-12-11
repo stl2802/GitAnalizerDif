@@ -1,2 +1,9 @@
 Todo.md
 md/
+
+[Bb]in/
+[Oo]bj/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
