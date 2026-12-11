@@ -15,6 +15,7 @@ namespace GitAnalyzer.Models
         public int AddedLines { get; set; }
         public int DeletedLines { get; set; }
         public int FilesChanged { get; set; }
+        public IReadOnlyList<CommitFileChange> FileChanges { get; set; } = Array.Empty<CommitFileChange>();
         public string Branch { get; set; }
 
         public CommitInfo() { }
@@ -41,4 +42,6 @@ namespace GitAnalyzer.Models
             return $"{Sha.Substring(0, 7)} {Author} {Date.ToShortDateString()} {Message}";
         }
     }
+
+    public record CommitFileChange(string Path, int AddedLines, int DeletedLines);
 }

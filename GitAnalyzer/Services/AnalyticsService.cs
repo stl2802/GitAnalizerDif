@@ -61,24 +61,28 @@ namespace GitAnalyzer.Services
 
         public List<FileHotspot> GetTopHotspots(List<CommitInfo> commits, int topN)
         {
-            var hotspotMap = new Dictionary<string, FileHotspot>();
-            foreach (var c in commits) { }
-
-            var result = new List<FileHotspot>();
-            foreach (var entry in hotspotMap)
-                result.Add(entry.Value);
-
-            for (int i = 0; i < result.Count - 1; i++)
-                for (int j = i + 1; j < result.Count; j++)
-                    if (result[j].ChangeCount > result[i].ChangeCount)
+            var hotspotMap = new Dictionary<string, FileHotspot>(StringComparer.Ordinal);
+            foreach (var commit in commits)
+            {
+                foreach (var file in commit.FileChanges)
+                {
+                    if (!hotspotMap.TryGetValue(file.Path, out var hotspot))
                     {
-                        var t = result[i]; result[i] = result[j]; result[j] = t;
+                        hotspot = new FileHotspot(file.Path);
+                        hotspotMap.Add(file.Path, hotspot);
                     }
 
-            while (result.Count > topN)
-                result.RemoveAt(result.Count - 1);
+                    hotspot.ChangeCount++;
+                    hotspot.AddedLines += file.AddedLines;
+                    hotspot.DeletedLines += file.DeletedLines;
+                    if (!hotspot.Authors.Contains(commit.Author))
+                        hotspot.Authors.Add(commit.Author);
+                }
+            }
 
-            return result;
+            return hotspotMap.Values.OrderByDescending(file => file.ChangeCount)
+                .ThenBy(file => file.FilePath, StringComparer.Ordinal)
+                .Take(topN).ToList();
         }
 
         public int[,] GetHourlyActivity(List<CommitInfo> commits)

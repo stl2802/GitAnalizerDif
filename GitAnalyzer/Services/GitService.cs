@@ -9,7 +9,7 @@ namespace GitAnalyzer.Services
     public class GitService
     {
         private Repository? _repo;
-        private Dictionary<(string Commit, string? Parent), (int Added, int Deleted, int Files)> _diffStats = new();
+        private Dictionary<(string Commit, string? Parent), (int Added, int Deleted, IReadOnlyList<CommitFileChange> Files)> _diffStats = new();
 
         public bool OpenRepository(string path)
         {
@@ -61,7 +61,7 @@ namespace GitAnalyzer.Services
                 if (_repo == null) return commits;
                 var head = _repo.Head;
                 var branch = head.FriendlyName;
-                var stats = new Dictionary<(string Commit, string? Parent), (int Added, int Deleted, int Files)>();
+                var stats = new Dictionary<(string Commit, string? Parent), (int Added, int Deleted, IReadOnlyList<CommitFileChange> Files)>();
                 foreach (var c in head.Commits)
                 {
                     var info = new CommitInfo
@@ -83,10 +83,23 @@ namespace GitAnalyzer.Services
                             var parentTree = parent?.Tree;
                             using var patch = _repo.Diff.Compare<Patch>(parentTree, c.Tree);
                             using var changes = _repo.Diff.Compare<TreeChanges>(parentTree, c.Tree);
-                            diff = (patch.LinesAdded, patch.LinesDeleted, changes.Count());
+                            var linesByPath = patch.GroupBy(file => file.Path)
+                                .ToDictionary(files => files.Key,
+                                    files => (Added: files.Sum(file => file.LinesAdded),
+                                              Deleted: files.Sum(file => file.LinesDeleted)),
+                                    StringComparer.Ordinal);
+                            var files = changes.Select(change => change.Path)
+                                .Distinct(StringComparer.Ordinal)
+                                .Select(path =>
+                                {
+                                    linesByPath.TryGetValue(path, out var lines);
+                                    return new CommitFileChange(path, lines.Added, lines.Deleted);
+                                }).ToArray();
+                            diff = (patch.LinesAdded, patch.LinesDeleted, files);
                         }
                         stats[key] = diff;
-                        (info.AddedLines, info.DeletedLines, info.FilesChanged) = diff;
+                        (info.AddedLines, info.DeletedLines, info.FileChanges) = diff;
+                        info.FilesChanged = diff.Files.Count;
                     }
                     catch (Exception ex)
                     {

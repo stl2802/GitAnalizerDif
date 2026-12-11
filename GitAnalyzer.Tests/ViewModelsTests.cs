@@ -227,6 +227,12 @@ public class ViewModelsTests
             Assert.Equal(2, main.Dashboard.TotalFiles);
             Assert.Equal(secondCommit.Sha, main.CachedCommits[0].Sha);
 
+            main.Hotspots.LoadData(20);
+            var file = Assert.Single(main.Hotspots.Hotspots);
+            Assert.Equal("sample.txt", file.FilePath);
+            Assert.Equal(2, file.ChangeCount);
+            Assert.Equal(2, file.AddedLines);
+
             await main.RefreshAsync();
             Assert.Equal(2, main.Dashboard.TotalAddedLines);
         }
