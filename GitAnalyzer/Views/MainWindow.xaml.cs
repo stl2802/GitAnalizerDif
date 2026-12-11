@@ -171,100 +171,61 @@ namespace GitAnalyzer.Views
                 await vm.CodeStory.GenerateAsync();
         }
 
+        private Border[] _heatmapCells = Array.Empty<Border>();
+
         private void RenderHeatmap(MainViewModel vm)
         {
-            HeatmapRootCanvas.Children.Clear();
-            HeatmapDayLabelsPanel.Children.Clear();
+            if (_heatmapCells.Length == 0)
+                CreateHeatmapCells();
 
-            var commits = vm.GetOrLoadCommits();
-            var dayCount = vm.AnalyticsService.CountCommitsByDay(commits);
+            vm.Heatmap.LoadData();
+            foreach (var cell in _heatmapCells)
+                cell.IsVisible = false;
 
-            var parsed = new Dictionary<DateTime, int>();
-            if (dayCount != null)
+            var brushes = new Dictionary<string, Avalonia.Media.IBrush>();
+            foreach (var item in vm.Heatmap.HeatmapItems)
             {
-                foreach (var kv in dayCount)
+                if (!brushes.TryGetValue(item.Color, out var brush))
                 {
-                    var parts = kv.Key.Split('-');
-                    if (parts.Length == 3 &&
-                        int.TryParse(parts[0], out var y) &&
-                        int.TryParse(parts[1], out var m) &&
-                        int.TryParse(parts[2], out var d))
-                    {
-                        parsed[new DateTime(y, m, d)] = kv.Value;
-                    }
+                    brush = Avalonia.Media.Brush.Parse(item.Color);
+                    brushes.Add(item.Color, brush);
                 }
+                var cell = _heatmapCells[item.CellIndex];
+                cell.Background = brush;
+                ToolTip.SetTip(cell, item.Tooltip);
+                cell.IsVisible = true;
             }
 
-            var today = DateTime.Today;
-            var oneYearAgo = today.AddYears(-1);
-            var start = oneYearAgo;
-            while (start.DayOfWeek != DayOfWeek.Monday)
-                start = start.AddDays(-1);
-
-            int totalWeeks = (int)Math.Ceiling((today - start).TotalDays / 7.0);
-            const double step = 14;
-            const double monthRow = 16; // Y отступ для клеток (ниже подписей месяцев)
-
-            HeatmapRootCanvas.Width = totalWeeks * step;
-            HeatmapRootCanvas.Height = monthRow + 7 * step;
-
-            // Подписи дней: Пн..Вс (слева, выровнены по строкам клеток)
-            string[] dayNames = { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
-            for (int i = 0; i < 7; i++)
-                HeatmapDayLabelsPanel.Children.Add(new TextBlock { Text = dayNames[i], FontSize = 10, Width = 16, Height = 14 });
-
-            // Подписи месяцев (Y=0, над клетками)
-            var addedMonths = new HashSet<string>();
-            for (int w = 0; w < totalWeeks; w++)
+            HeatmapMonthCanvas.Children.Clear();
+            foreach (var month in vm.Heatmap.MonthLabels)
             {
-                var ws = start.AddDays(w * 7);
-                for (int d = 0; d < 7; d++)
-                {
-                    var dt = ws.AddDays(d);
-                    if (dt > today) break;
-                    string key = $"{dt.Year}-{dt.Month}";
-                    if (!addedMonths.Contains(key))
-                    {
-                        addedMonths.Add(key);
-                        var mtb = new TextBlock { Text = dt.ToString("MMM"), FontSize = 10 };
-                        Canvas.SetLeft(mtb, w * step);
-                        Canvas.SetTop(mtb, 0);
-                        HeatmapRootCanvas.Children.Add(mtb);
-                        break;
-                    }
-                }
+                var label = new TextBlock { Text = month.Label, FontSize = 10 };
+                Canvas.SetLeft(label, month.Column * HeatmapViewModel.CellStep);
+                HeatmapMonthCanvas.Children.Add(label);
             }
+        }
 
-            // Квадраты (Y = monthRow + день_недели * step)
-            for (int w = 0; w < totalWeeks; w++)
+        private void CreateHeatmapCells()
+        {
+            const int rows = HeatmapViewModel.DaysPerWeek;
+            const int columns = HeatmapViewModel.WeekCount;
+            const int step = HeatmapViewModel.CellStep;
+            HeatmapRootCanvas.Width = columns * step;
+            HeatmapRootCanvas.Height = rows * step;
+            HeatmapMonthCanvas.Width = columns * step + 24;
+
+            _heatmapCells = new Border[rows * columns];
+            for (int index = 0; index < _heatmapCells.Length; index++)
             {
-                var ws = start.AddDays(w * 7);
-                for (int dow = 0; dow < 7; dow++)
+                var cell = new Border
                 {
-                    var dt = ws.AddDays(dow);
-                    if (dt > today) continue;
-
-                    int count = parsed.TryGetValue(dt, out int v) ? v : 0;
-                    string color = count switch
-                    {
-                        > 10 => "#39d353",
-                        > 5  => "#26a641",
-                        > 2  => "#006d32",
-                        > 0  => "#0e4429",
-                        _    => "#161B22"
-                    };
-
-                    var border = new Border
-                    {
-                        Width = 12,
-                        Height = 12,
-                        Background = Avalonia.Media.Brush.Parse(color)
-                    };
-                    ToolTip.SetTip(border, $"{dt:dd.MM.yyyy}: {count} commits");
-                    Canvas.SetLeft(border, w * step);
-                    Canvas.SetTop(border, monthRow + dow * step);
-                    HeatmapRootCanvas.Children.Add(border);
-                }
+                    Width = HeatmapViewModel.CellSize,
+                    Height = HeatmapViewModel.CellSize
+                };
+                Canvas.SetLeft(cell, index / rows * step + 1);
+                Canvas.SetTop(cell, index % rows * step + 1);
+                HeatmapRootCanvas.Children.Add(cell);
+                _heatmapCells[index] = cell;
             }
         }
     }

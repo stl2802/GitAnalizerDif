@@ -136,12 +136,15 @@
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="10" Spacing="4">
             <TextBlock FontSize="16" FontWeight="Bold">Тепловая карта активности</TextBlock>
-            <StackPanel Orientation="Horizontal">
-              <!-- Подписи дней слева -->
-              <StackPanel x:Name="HeatmapDayLabelsPanel" Margin="0,16,4,0" Width="20" />
-              <!-- Canvas с сеткой -->
-              <Canvas x:Name="HeatmapRootCanvas" />
-            </StackPanel>
+            <Grid ColumnDefinitions="24,Auto" RowDefinitions="18,Auto">
+              <Canvas Grid.Column="1" x:Name="HeatmapMonthCanvas" />
+              <Canvas Grid.Row="1">
+                <TextBlock Canvas.Top="0" FontSize="10" Text="Пн" />
+                <TextBlock Canvas.Top="24" FontSize="10" Text="Ср" />
+                <TextBlock Canvas.Top="48" FontSize="10" Text="Пт" />
+              </Canvas>
+              <Canvas Grid.Row="1" Grid.Column="1" x:Name="HeatmapRootCanvas" />
+            </Grid>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

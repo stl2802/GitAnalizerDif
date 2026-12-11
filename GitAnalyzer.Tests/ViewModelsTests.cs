@@ -79,6 +79,16 @@ public class ViewModelsTests
         var main = CreateMainVm(repoPath);
         main.Heatmap.LoadData();
 
+        Assert.Equal(365, main.Heatmap.HeatmapItems.Count);
+        Assert.Equal(DateTime.Today.AddDays(-364), main.Heatmap.HeatmapItems[0].Date);
+        Assert.Equal(DateTime.Today, main.Heatmap.HeatmapItems[^1].Date);
+        Assert.Equal(365, main.Heatmap.HeatmapItems.Select(item => item.CellIndex).Distinct().Count());
+        Assert.All(main.Heatmap.HeatmapItems, item =>
+        {
+            Assert.InRange(item.CellIndex, 0, HeatmapViewModel.WeekCount * HeatmapViewModel.DaysPerWeek - 1);
+            Assert.Equal(((int)item.Date.DayOfWeek + 6) % 7, item.CellIndex % 7);
+        });
+
         var commits = main.GitService.GetCommits();
         if (commits.Count > 0)
         {
@@ -100,7 +110,7 @@ public class ViewModelsTests
         var main = CreateMainVm(repoPath);
         main.Heatmap.LoadData();
 
-        var validColors = new[] { "#4CAF50", "#8BC34A", "#CDDC39", "#FFF9C4", "#1e1e2e" };
+        var validColors = new[] { "#161B22", "#0e4429", "#006d32", "#26a641", "#39d353" };
         Assert.All(main.Heatmap.HeatmapItems, item =>
         {
             Assert.Contains(item.Color, validColors);
@@ -235,6 +245,14 @@ public class ViewModelsTests
 
             await main.RefreshAsync();
             Assert.Equal(2, main.Dashboard.TotalAddedLines);
+
+            var secondRepoPath = Path.Combine(directory.FullName, "second-repo");
+            Repository.Init(secondRepoPath);
+            Assert.True(await main.OpenRepositoryAsync(secondRepoPath));
+            Assert.Equal(secondRepoPath, main.Dashboard.RepoPath);
+            Assert.Equal(0, main.Dashboard.TotalCommits);
+            Assert.Empty(main.Dashboard.FirstCommit);
+            Assert.Empty(main.Burnout.Authors);
         }
         finally
         {
