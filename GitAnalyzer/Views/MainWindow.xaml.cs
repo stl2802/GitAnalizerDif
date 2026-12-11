@@ -308,6 +308,25 @@ namespace GitAnalyzer.Views
             HeatmapDayCommits.IsVisible = commits.Count > 0;
         }
 
+        private void OnHeatmapCommitSelected(object? sender, SelectionChangedEventArgs e)
+        {
+            OpenHeatmapCommitLink.IsVisible = HeatmapDayCommits.SelectedItem is CommitInfo;
+        }
+
+        private void OnOpenHeatmapCommitClick(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is not MainViewModel vm || vm.IsLoading ||
+                HeatmapDayCommits.SelectedItem is not CommitInfo selected)
+                return;
+
+            vm.Commits.LoadData();
+            var commit = vm.Commits.Commits.FirstOrDefault(item => item.Sha == selected.Sha);
+            if (commit == null) return;
+
+            MainTabs.SelectedItem = CommitsTab;
+            CommitsList.SelectedItem = commit;
+        }
+
         private void CreateHeatmapCells()
         {
             const int rows = HeatmapViewModel.DaysPerWeek;

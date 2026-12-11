@@ -327,6 +327,11 @@ public class ViewModelsTests
             Assert.Equal(featureCommit.Sha, dayCommit.Sha);
             Assert.Empty(main.Heatmap.GetCommitsForDay(today.AddDays(-1)));
 
+            main.Commits.LoadData();
+            var listedCommit = Assert.Single(main.Commits.Commits, item => item.Sha == dayCommit.Sha);
+            main.Commits.LoadDiff(listedCommit.Sha);
+            Assert.Contains("+feature", main.Commits.DiffContent);
+
             var remote = Assert.Single(main.AnalysisBranches, branch => branch.Name == "origin/feature");
             await main.LoadBranchAsync(remote);
             await main.RefreshAsync();

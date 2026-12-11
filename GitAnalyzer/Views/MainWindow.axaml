@@ -119,6 +119,7 @@
           <Grid Grid.Row="1" ColumnDefinitions="2*,3*" Margin="10">
             <ListBox Name="CommitsList"
                      ItemsSource="{Binding Commits.Commits}"
+                     AutoScrollToSelectedItem="True"
                      SelectionChanged="OnCommitSelected">
               <ListBox.ItemTemplate>
                 <DataTemplate>
@@ -178,8 +179,15 @@
             <Border Width="10" Height="10" Background="#26a641" ToolTip.Tip="6–10 коммитов" />
             <Border Width="10" Height="10" Background="#39d353" ToolTip.Tip="Больше 10 коммитов" />
           </StackPanel>
-          <TextBlock Grid.Row="3" x:Name="HeatmapDaySummary" FontWeight="Bold" Margin="0,0,0,6" />
-          <ListBox Grid.Row="4" x:Name="HeatmapDayCommits" IsVisible="False">
+          <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+            <TextBlock x:Name="HeatmapDaySummary" FontWeight="Bold" VerticalAlignment="Center" />
+            <Button x:Name="OpenHeatmapCommitLink" IsVisible="False" IsEnabled="{Binding !IsLoading}"
+                    Click="OnOpenHeatmapCommitClick" Background="Transparent" BorderThickness="0">
+              <TextBlock Text="Открыть во вкладке «Коммиты»" TextDecorations="Underline" />
+            </Button>
+          </StackPanel>
+          <ListBox Grid.Row="4" x:Name="HeatmapDayCommits" IsVisible="False"
+                   SelectionChanged="OnHeatmapCommitSelected">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <StackPanel Margin="2">
