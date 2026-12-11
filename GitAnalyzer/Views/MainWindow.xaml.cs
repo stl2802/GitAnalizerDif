@@ -5,25 +5,35 @@ using CommunityToolkit.Mvvm.Input;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using GitAnalyzer.Models;
+using GitAnalyzer.Services;
 using GitAnalyzer.ViewModels;
 
 namespace GitAnalyzer.Views
 {
     public partial class MainWindow : Window
     {
+        private readonly MlServiceProcess _mlService = new();
+        private readonly CancellationTokenSource _windowClosed = new();
+
         public MainWindow()
         {
             InitializeComponent();
             Opened += OnWindowOpened;
+            Closed += OnWindowClosed;
         }
 
         private async void OnWindowOpened(object? sender, EventArgs e)
         {
             if (DataContext is not MainViewModel vm) return;
-            var mlCheck = vm.Dashboard.CheckMlStatusAsync();
-            await vm.InitAsync();
-            LoadSelectedTab(vm);
-            await mlCheck;
+            await _mlService.MonitorAsync(vm.MlClient,
+                status => vm.Dashboard.MlStatus = status, _windowClosed.Token);
+        }
+
+        private void OnWindowClosed(object? sender, EventArgs e)
+        {
+            _windowClosed.Cancel();
+            _mlService.Dispose();
+            _windowClosed.Dispose();
         }
 
         private async void OnOpenRepoClick(object? sender, RoutedEventArgs e)
@@ -31,7 +41,7 @@ namespace GitAnalyzer.Views
             if (DataContext is not MainViewModel vm || vm.IsLoading) return;
             var dialog = new OpenFolderDialog
             {
-                Title = "Select Git Repository"
+                Title = "Выберите Git-репозиторий"
             };
 
             var result = await dialog.ShowAsync(this);
@@ -97,10 +107,18 @@ namespace GitAnalyzer.Views
         private async void OnRefreshClick(object? sender, RoutedEventArgs e)
         {
             if (DataContext is not MainViewModel vm || vm.IsLoading) return;
-            var mlCheck = vm.Dashboard.CheckMlStatusAsync();
             await vm.RefreshAsync();
             LoadSelectedTab(vm);
-            await mlCheck;
+        }
+
+        private async void OnBranchChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (DataContext is not MainViewModel vm || vm.IsLoading) return;
+            if (e.AddedItems.Count == 0 || e.AddedItems[0] is not GitBranch branch || branch == vm.SelectedBranch)
+                return;
+
+            await vm.LoadBranchAsync(branch);
+            LoadSelectedTab(vm);
         }
 
         private async void OnAboutClick(object? sender, RoutedEventArgs e)
@@ -139,12 +157,13 @@ namespace GitAnalyzer.Views
         private void LoadSelectedTab(MainViewModel vm)
         {
             var tab = MainTabs.SelectedItem as TabItem;
-            switch (tab?.Header?.ToString())
+            switch (tab?.Name)
             {
-                case "Commits": vm.Commits.LoadData(); break;
-                case "Authors": vm.Authors.LoadData(); break;
-                case "Hotspots": vm.Hotspots.LoadData(20); break;
-                case "Heatmap":
+                case nameof(CommitsTab): vm.Commits.LoadData(); break;
+                case nameof(AuthorsTab): vm.Authors.LoadData(); break;
+                case nameof(HotspotsTab): vm.Hotspots.LoadData(20); break;
+                case nameof(HeatmapTab):
+                    UpdateHeatmapAuthors(vm);
                     RenderHeatmap(vm);
                     break;
             }
@@ -172,15 +191,60 @@ namespace GitAnalyzer.Views
         }
 
         private Border[] _heatmapCells = Array.Empty<Border>();
+        private List<CommitInfo>? _heatmapCommits;
+        private bool _updatingHeatmapAuthors;
+        private DateTime? _selectedHeatmapDate;
+        private Border? _selectedHeatmapCell;
+
+        private void UpdateHeatmapAuthors(MainViewModel vm)
+        {
+            var commits = vm.GetOrLoadCommits();
+            if (ReferenceEquals(commits, _heatmapCommits)) return;
+            _heatmapCommits = commits;
+
+            var previous = (HeatmapAuthorPicker.SelectedItem as ComboBoxItem)?.Tag as string;
+            var options = commits.Select(commit => commit.Author)
+                .Where(author => !string.IsNullOrWhiteSpace(author)).Distinct().OrderBy(author => author)
+                .Select(author => new ComboBoxItem { Content = author, Tag = author }).ToList();
+            options.Insert(0, new ComboBoxItem { Content = "Все авторы" });
+
+            _updatingHeatmapAuthors = true;
+            try
+            {
+                HeatmapAuthorPicker.ItemsSource = options;
+                HeatmapAuthorPicker.SelectedItem = options.Find(option => Equals(option.Tag, previous)) ?? options[0];
+            }
+            finally
+            {
+                _updatingHeatmapAuthors = false;
+            }
+        }
+
+        private void OnHeatmapAuthorChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (!_updatingHeatmapAuthors && DataContext is MainViewModel vm && !vm.IsLoading)
+                RenderHeatmap(vm);
+        }
 
         private void RenderHeatmap(MainViewModel vm)
         {
             if (_heatmapCells.Length == 0)
                 CreateHeatmapCells();
 
-            vm.Heatmap.LoadData();
+            if ((HeatmapAuthorPicker.SelectedItem as ComboBoxItem)?.Tag is string author)
+                vm.Heatmap.LoadDataForAuthor(author);
+            else
+                vm.Heatmap.LoadData();
+
+            var outsidePeriod = Avalonia.Media.Brush.Parse("#0D1117");
+            _selectedHeatmapCell = null;
             foreach (var cell in _heatmapCells)
-                cell.IsVisible = false;
+            {
+                cell.Tag = null;
+                cell.Background = outsidePeriod;
+                cell.BorderThickness = new Thickness(0);
+                ToolTip.SetTip(cell, null);
+            }
 
             var brushes = new Dictionary<string, Avalonia.Media.IBrush>();
             foreach (var item in vm.Heatmap.HeatmapItems)
@@ -192,17 +256,56 @@ namespace GitAnalyzer.Views
                 }
                 var cell = _heatmapCells[item.CellIndex];
                 cell.Background = brush;
+                cell.Tag = item.Date;
                 ToolTip.SetTip(cell, item.Tooltip);
-                cell.IsVisible = true;
+                if (item.Date == _selectedHeatmapDate)
+                    _selectedHeatmapCell = cell;
             }
 
             HeatmapMonthCanvas.Children.Clear();
             foreach (var month in vm.Heatmap.MonthLabels)
             {
                 var label = new TextBlock { Text = month.Label, FontSize = 10 };
-                Canvas.SetLeft(label, month.Column * HeatmapViewModel.CellStep);
+                Canvas.SetLeft(label, month.Column * HeatmapViewModel.CellStep + 1);
                 HeatmapMonthCanvas.Children.Add(label);
             }
+            if (_selectedHeatmapCell == null)
+                _selectedHeatmapDate = null;
+            UpdateHeatmapDay(vm);
+        }
+
+        private void OnHeatmapDayPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (DataContext is not MainViewModel vm || vm.IsLoading ||
+                sender is not Border { Tag: DateTime date } cell ||
+                !e.GetCurrentPoint(cell).Properties.IsLeftButtonPressed)
+                return;
+
+            if (_selectedHeatmapCell != null)
+                _selectedHeatmapCell.BorderThickness = new Thickness(0);
+            _selectedHeatmapCell = cell;
+            _selectedHeatmapDate = date;
+            UpdateHeatmapDay(vm);
+        }
+
+        private void UpdateHeatmapDay(MainViewModel vm)
+        {
+            if (_selectedHeatmapDate is not DateTime date || _selectedHeatmapCell == null)
+            {
+                HeatmapDaySummary.Text = "Выберите день, чтобы посмотреть коммиты.";
+                HeatmapDayCommits.ItemsSource = null;
+                HeatmapDayCommits.IsVisible = false;
+                return;
+            }
+
+            _selectedHeatmapCell.BorderBrush = Avalonia.Media.Brushes.White;
+            _selectedHeatmapCell.BorderThickness = new Thickness(1);
+            var commits = vm.Heatmap.GetCommitsForDay(date);
+            HeatmapDaySummary.Text = commits.Count == 0
+                ? $"{date:dd.MM.yyyy} · коммитов нет"
+                : $"{date:dd.MM.yyyy} · коммитов: {commits.Count}";
+            HeatmapDayCommits.ItemsSource = commits;
+            HeatmapDayCommits.IsVisible = commits.Count > 0;
         }
 
         private void CreateHeatmapCells()
@@ -210,9 +313,9 @@ namespace GitAnalyzer.Views
             const int rows = HeatmapViewModel.DaysPerWeek;
             const int columns = HeatmapViewModel.WeekCount;
             const int step = HeatmapViewModel.CellStep;
-            HeatmapRootCanvas.Width = columns * step;
+            HeatmapRootCanvas.Width = columns * step + 24;
             HeatmapRootCanvas.Height = rows * step;
-            HeatmapMonthCanvas.Width = columns * step + 24;
+            HeatmapMonthCanvas.Width = HeatmapRootCanvas.Width;
 
             _heatmapCells = new Border[rows * columns];
             for (int index = 0; index < _heatmapCells.Length; index++)
@@ -224,6 +327,7 @@ namespace GitAnalyzer.Views
                 };
                 Canvas.SetLeft(cell, index / rows * step + 1);
                 Canvas.SetTop(cell, index % rows * step + 1);
+                cell.PointerPressed += OnHeatmapDayPressed;
                 HeatmapRootCanvas.Children.Add(cell);
                 _heatmapCells[index] = cell;
             }

@@ -7,7 +7,6 @@ namespace GitAnalyzer.ViewModels
     public class DashboardViewModel : INotifyPropertyChanged
     {
         private readonly MainViewModel _main;
-        private bool _checkingMlStatus;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -29,13 +28,21 @@ namespace GitAnalyzer.ViewModels
         public string RepoPath { get => _repoPath; set { _repoPath = value; Notify(); } }
         public string FirstCommit { get => _firstCommit; set { _firstCommit = value; Notify(); } }
         public string LastCommit { get => _lastCommit; set { _lastCommit = value; Notify(); } }
-        public string MlStatus { get => _mlStatus; set { _mlStatus = value; Notify(); } }
+        public string MlStatus
+        {
+            get => _mlStatus;
+            set
+            {
+                if (_mlStatus == value) return;
+                _mlStatus = value;
+                Notify();
+            }
+        }
 
         private void Notify([CallerMemberName] string prop = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
         }
-
         public DashboardViewModel(MainViewModel main)
         {
             _main = main;
@@ -68,21 +75,5 @@ namespace GitAnalyzer.ViewModels
             LastCommit = commits.Count == 0 ? "" : last.ToString("dd.MM.yyyy");
         }
 
-        public async Task CheckMlStatusAsync()
-        {
-            if (_checkingMlStatus) return;
-
-            _checkingMlStatus = true;
-            try
-            {
-                MlStatus = await _main.MlClient.IsAvailableAsync()
-                    ? "ML сервис: доступен"
-                    : "ML сервис: недоступен (работаем без ML)";
-            }
-            finally
-            {
-                _checkingMlStatus = false;
-            }
-        }
     }
 }

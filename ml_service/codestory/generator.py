@@ -24,6 +24,19 @@ TOPIC_KEYWORDS = {
     "feature": ["feature", "add", "implement", "new"],
 }
 
+TOPIC_NAMES = {
+    "auth": "авторизация",
+    "database": "база данных",
+    "api": "API",
+    "frontend": "интерфейс",
+    "refactor": "рефакторинг",
+    "fix": "исправление ошибок",
+    "test": "тестирование",
+    "docs": "документация",
+    "deploy": "развёртывание",
+    "feature": "новые функции",
+}
+
 
 def _classify_message(msg: str) -> str:
     """Определяет тему коммита по ключевым словам в сообщении."""
@@ -65,7 +78,7 @@ def _group_commits_by_month(commits: list[dict]) -> list[dict]:
         result.append({
             "month": key,
             "commit_count": group["count"],
-            "top_topics": [t for t, _ in top_topics if t != "other"],
+            "top_topics": [TOPIC_NAMES[t] for t, _ in top_topics if t != "other"],
             "total_lines": total_lines,
             "messages_sample": messages[:5],
         })
@@ -107,6 +120,7 @@ def generate_story(
     commits: list[dict],
     model_name: str = "distilgpt2",
     use_llm: bool = True,
+    project_name: str | None = None,
 ) -> dict:
     """
     Генерирует историю проекта на основе коммитов.
@@ -128,16 +142,14 @@ def generate_story(
     # Группируем по месяцам
     grouped = _group_commits_by_month(commits)
     
-    # Определяем название проекта
-    first_msg = commits[0].get("message", "")
-    title_prompt = f"Название проекта, который начался с коммита '{first_msg}': "
-    title = title_prompt + first_msg
+    title = (project_name or "").strip() or "История проекта"
     
     chapters = []
     for g in grouped:
-        topics = ", ".join(g["top_topics"]) if g["top_topics"] else "разработка"
-        chap = f"{g['month']}: {g['commit_count']} коммитов ({topics})"
-        chapters.append(chap)
+        chapter = f"{g['month']} · Коммитов: {g['commit_count']}"
+        if g["top_topics"]:
+            chapter += f" · {', '.join(g['top_topics'])}"
+        chapters.append(chapter)
     
     # Пробуем сгенерировать текст
     full_text = ""
@@ -166,11 +178,10 @@ def generate_story(
         # Fallback: шаблонный текст
         parts = []
         for g in grouped:
-            topics_str = ", ".join(g["top_topics"]) if g["top_topics"] else "разработкой"
-            parts.append(
-                f"В {g['month']} было сделано {g['commit_count']} коммитов, "
-                f"в основном связанных с {topics_str}."
-            )
+            text = f"Число коммитов за {g['month']} — {g['commit_count']}."
+            if g["top_topics"]:
+                text += f" Основные темы — {', '.join(g['top_topics'])}."
+            parts.append(text)
         full_text = " ".join(parts)
     
     return {

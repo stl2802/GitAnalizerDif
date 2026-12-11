@@ -20,11 +20,12 @@ namespace GitAnalyzer.Services
 
         public bool IsAvailable() => IsAvailableAsync().GetAwaiter().GetResult();
 
-        public async Task<bool> IsAvailableAsync()
+        public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
         {
             try
             {
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(2));
                 using var response = await _http.GetAsync(_baseUrl + "/health", timeout.Token)
                     .ConfigureAwait(false);
                 return response.IsSuccessStatusCode;
@@ -78,25 +79,25 @@ namespace GitAnalyzer.Services
             }
         }
 
-        public async Task<CodeStory> GenerateCodeStoryAsync(List<CommitInfo> commits)
+        public async Task<CodeStory> GenerateCodeStoryAsync(List<CommitInfo> commits, string? projectName = null)
         {
-            var result = await PostCommitsAsync<CodeStoryResponse>("/codestory", commits)
+            var result = await PostCommitsAsync<CodeStoryResponse>("/codestory", commits, projectName)
                 .ConfigureAwait(false);
             return new CodeStory
             {
-                Title = result.title ?? "",
+                Title = projectName ?? result.title ?? "",
                 Chapters = result.chapters ?? new List<string>(),
                 FullText = result.full_text ?? ""
             };
         }
 
-        private async Task<T> PostCommitsAsync<T>(string endpoint, List<CommitInfo> commits)
+        private async Task<T> PostCommitsAsync<T>(string endpoint, List<CommitInfo> commits, string? projectName = null)
             where T : class
         {
             if (commits.Count == 0)
                 throw new InvalidOperationException("В репозитории нет коммитов.");
 
-            var json = await Task.Run(() => SerializeCommits(commits)).ConfigureAwait(false);
+            var json = await Task.Run(() => SerializeCommits(commits, projectName)).ConfigureAwait(false);
             using var content = new StringContent(json, Encoding.UTF8, "application/json");
             using var response = await _http.PostAsync(_baseUrl + endpoint, content)
                 .ConfigureAwait(false);
@@ -106,7 +107,7 @@ namespace GitAnalyzer.Services
                 ?? throw new InvalidOperationException("ML-сервис вернул пустой ответ.");
         }
 
-        private string SerializeCommits(List<CommitInfo> commits)
+        private string SerializeCommits(List<CommitInfo> commits, string? projectName)
         {
             var dtos = new List<CommitDto>();
             foreach (var c in commits)
@@ -121,7 +122,9 @@ namespace GitAnalyzer.Services
                     deleted_lines = c.DeletedLines,
                     files_changed = c.FilesChanged
                 });
-            return JsonSerializer.Serialize(new { commits = dtos });
+            return projectName == null
+                ? JsonSerializer.Serialize(new { commits = dtos })
+                : JsonSerializer.Serialize(new { commits = dtos, project_name = projectName });
         }
 
         private class BurnoutResponse

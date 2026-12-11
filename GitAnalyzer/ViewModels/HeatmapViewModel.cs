@@ -13,6 +13,7 @@ namespace GitAnalyzer.ViewModels
 
         private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru-RU");
         private readonly MainViewModel _main;
+        private Dictionary<DateTime, List<CommitInfo>> _commitsByDay = new();
 
         public List<HeatmapItem> HeatmapItems { get; } = new();
         public List<HeatmapMonthLabel> MonthLabels { get; } = new();
@@ -24,14 +25,21 @@ namespace GitAnalyzer.ViewModels
         public void LoadDataForAuthor(string author) =>
             BuildCalendar(_main.GetOrLoadCommits().Where(commit => commit.Author == author));
 
+        public IReadOnlyList<CommitInfo> GetCommitsForDay(DateTime date)
+        {
+            return _commitsByDay.TryGetValue(date.Date, out var commits)
+                ? commits
+                : Array.Empty<CommitInfo>();
+        }
+
         private void BuildCalendar(IEnumerable<CommitInfo> commits)
         {
             var today = DateTime.Today;
             var firstDate = today.AddDays(1 - PeriodDays);
             int leadingDays = ((int)firstDate.DayOfWeek + 6) % DaysPerWeek;
-            var counts = commits.Where(commit => commit.Date.Date >= firstDate && commit.Date.Date <= today)
+            _commitsByDay = commits.Where(commit => commit.Date.Date >= firstDate && commit.Date.Date <= today)
                 .GroupBy(commit => commit.Date.Date)
-                .ToDictionary(day => day.Key, day => day.Count());
+                .ToDictionary(day => day.Key, day => day.OrderByDescending(commit => commit.Date).ToList());
 
             HeatmapItems.Clear();
             MonthLabels.Clear();
@@ -43,7 +51,7 @@ namespace GitAnalyzer.ViewModels
                 if (date.Day == 1)
                     MonthLabels.Add(new HeatmapMonthLabel(date.ToString("MMM", Russian), column));
 
-                int count = counts.GetValueOrDefault(date);
+                int count = GetCommitsForDay(date).Count;
                 HeatmapItems.Add(new HeatmapItem(date, cell, count, GetColor(count)));
             }
         }

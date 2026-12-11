@@ -96,7 +96,7 @@ public class ViewModelsTests
             Assert.All(main.Heatmap.HeatmapItems, item =>
             {
                 Assert.False(string.IsNullOrEmpty(item.Color));
-                Assert.Contains("commits", item.Tooltip);
+                Assert.Contains("коммитов", item.Tooltip);
             });
         }
     }
@@ -246,6 +246,23 @@ public class ViewModelsTests
             await main.RefreshAsync();
             Assert.Equal(2, main.Dashboard.TotalAddedLines);
 
+            var otherAuthor = new Signature("Other", "other@example.com", DateTimeOffset.UtcNow);
+            File.WriteAllText(Path.Combine(directory.FullName, "other.txt"), "other\n");
+            Commands.Stage(repo, "other.txt");
+            repo.Commit("Third commit", otherAuthor, otherAuthor);
+            await main.RefreshAsync();
+
+            main.Authors.LoadData();
+            main.Authors.SelectedAuthor = Assert.Single(main.Authors.Authors, item => item.Name == author.Name);
+            Assert.Equal(2.0 / 3, main.Authors.CommitShare);
+            var frequentFile = Assert.Single(main.Authors.FrequentFiles);
+            Assert.Equal("sample.txt", frequentFile.FilePath);
+            Assert.Equal(2, frequentFile.ChangeCount);
+
+            main.Authors.SelectedAuthor = Assert.Single(main.Authors.Authors, item => item.Name == otherAuthor.Name);
+            Assert.Equal(1.0 / 3, main.Authors.CommitShare);
+            Assert.Equal("other.txt", Assert.Single(main.Authors.FrequentFiles).FilePath);
+
             var secondRepoPath = Path.Combine(directory.FullName, "second-repo");
             Repository.Init(secondRepoPath);
             Assert.True(await main.OpenRepositoryAsync(secondRepoPath));
@@ -253,6 +270,71 @@ public class ViewModelsTests
             Assert.Equal(0, main.Dashboard.TotalCommits);
             Assert.Empty(main.Dashboard.FirstCommit);
             Assert.Empty(main.Burnout.Authors);
+            main.Authors.LoadData();
+            Assert.False(main.Authors.HasSelection);
+            Assert.Empty(main.Authors.FrequentFiles);
+        }
+        finally
+        {
+            main.GitService.Close();
+            foreach (var file in directory.EnumerateFiles("*", SearchOption.AllDirectories))
+                file.IsReadOnly = false;
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task LoadBranchAsync_ChangesAnalyticsWithoutChangingWorkingTree()
+    {
+        var directory = Directory.CreateTempSubdirectory("gitanalyzer-branches-");
+        var main = new MainViewModel();
+        try
+        {
+            Repository.Init(directory.FullName);
+            using var repo = new Repository(directory.FullName);
+            var today = DateTime.Today;
+            var localAuthor = new Signature("Анна", "anna@example.com", new DateTimeOffset(today.AddHours(10)));
+            var featureAuthor = new Signature("Иван", "ivan@example.com", new DateTimeOffset(today.AddHours(11)));
+            File.WriteAllText(Path.Combine(directory.FullName, "base.txt"), "base\n");
+            Commands.Stage(repo, "base.txt");
+            var baseCommit = repo.Commit("Base commit", localAuthor, localAuthor);
+            var initialBranch = repo.Head.FriendlyName;
+            Commands.Checkout(repo, repo.CreateBranch("feature"));
+            var featurePath = Path.Combine(directory.FullName, "feature.txt");
+            File.WriteAllText(featurePath, "feature\n");
+            Commands.Stage(repo, "feature.txt");
+            var featureCommit = repo.Commit("Feature commit", featureAuthor, featureAuthor);
+            repo.Refs.Add("refs/remotes/origin/feature", featureCommit.Id);
+            Commands.Checkout(repo, initialBranch);
+            var localPath = Path.Combine(directory.FullName, "base.txt");
+            File.AppendAllText(localPath, "uncommitted edit\n");
+
+            Assert.True(await main.OpenRepositoryAsync(directory.FullName));
+            Assert.Equal(initialBranch, main.SelectedBranch?.Name);
+            Assert.Single(main.CachedCommits);
+
+            var feature = Assert.Single(main.AnalysisBranches, branch => branch.Name == "feature");
+            await main.LoadBranchAsync(feature);
+            Assert.Equal(feature, main.SelectedBranch);
+            Assert.Equal(2, main.Dashboard.TotalCommits);
+            Assert.Contains(main.CachedCommits, commit => commit.Sha == featureCommit.Sha);
+            Assert.Contains("Иван", main.Burnout.Authors);
+
+            main.Heatmap.LoadData();
+            Assert.Equal(2, main.Heatmap.GetCommitsForDay(today).Count);
+            main.Heatmap.LoadDataForAuthor(featureAuthor.Name);
+            var dayCommit = Assert.Single(main.Heatmap.GetCommitsForDay(today));
+            Assert.Equal(featureCommit.Sha, dayCommit.Sha);
+            Assert.Empty(main.Heatmap.GetCommitsForDay(today.AddDays(-1)));
+
+            var remote = Assert.Single(main.AnalysisBranches, branch => branch.Name == "origin/feature");
+            await main.LoadBranchAsync(remote);
+            await main.RefreshAsync();
+            Assert.Equal(remote, main.SelectedBranch);
+            Assert.Equal(2, main.Dashboard.TotalCommits);
+            Assert.Equal(baseCommit.Sha, repo.Head.Tip.Sha);
+            Assert.Contains("uncommitted edit", File.ReadAllText(localPath));
+            Assert.False(File.Exists(featurePath));
         }
         finally
         {
@@ -278,5 +360,8 @@ public class ViewModelsTests
         Assert.NotNull(main.Hotspots);
         Assert.NotNull(main.Burnout);
         Assert.NotNull(main.CodeStory);
+        Assert.Empty(main.CurrentRepoPath);
+        Assert.Empty(main.AnalysisBranches);
+        Assert.Null(main.SelectedBranch);
     }
 }

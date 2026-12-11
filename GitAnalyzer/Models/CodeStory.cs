@@ -11,6 +11,7 @@ namespace GitAnalyzer.Models
         public string Title { get; set; }
         public List<string> Chapters { get; set; }
         public string FullText { get; set; }
+        public bool HasChapters => Chapters.Count > 0;
 
         public CodeStory()
         {

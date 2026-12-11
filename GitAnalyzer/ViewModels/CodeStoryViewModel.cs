@@ -23,12 +23,18 @@ namespace GitAnalyzer.ViewModels
         {
             if (IsBusy) return;
             var commits = _main.GetOrLoadCommits();
+            string? projectName = null;
+            if (_main.CurrentRepoPath.Length > 0)
+            {
+                var folder = new DirectoryInfo(_main.CurrentRepoPath);
+                projectName = folder.Name == ".git" ? folder.Parent?.Name : folder.Name;
+            }
             IsBusy = true;
             Story = null;
             Status = "Генерируем историю…";
             try
             {
-                var story = await _main.MlClient.GenerateCodeStoryAsync(commits);
+                var story = await _main.MlClient.GenerateCodeStoryAsync(commits, projectName);
                 if (ReferenceEquals(commits, _main.CachedCommits))
                 {
                     Story = story;

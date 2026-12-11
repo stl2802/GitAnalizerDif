@@ -53,16 +53,20 @@ namespace GitAnalyzer.Services
             return commits;
         }
 
-        public List<CommitInfo> GetCommitsWithDiff()
+        public List<CommitInfo> GetCommitsWithDiff(string? branchReference = null)
         {
             var commits = new List<CommitInfo>();
             try
             {
                 if (_repo == null) return commits;
                 var head = _repo.Head;
-                var branch = head.FriendlyName;
+                var selectedBranch = branchReference == null || branchReference == head.CanonicalName
+                    ? head
+                    : _repo.Branches[branchReference];
+                if (selectedBranch?.Tip == null) return commits;
+                var branch = selectedBranch.FriendlyName;
                 var stats = new Dictionary<(string Commit, string? Parent), (int Added, int Deleted, IReadOnlyList<CommitFileChange> Files)>();
-                foreach (var c in head.Commits)
+                foreach (var c in selectedBranch.Commits)
                 {
                     var info = new CommitInfo
                     {
@@ -114,6 +118,25 @@ namespace GitAnalyzer.Services
                 Console.WriteLine("Ошибка чтения коммитов с diff: " + ex.Message);
             }
             return commits;
+        }
+
+        public List<GitBranch> GetAnalysisBranches()
+        {
+            if (_repo == null) return new();
+            var head = _repo.Head;
+            var current = _repo.Info.IsHeadDetached
+                ? new GitBranch("HEAD (без ветки)", null)
+                : new GitBranch(head.FriendlyName, head.CanonicalName);
+
+            var branches = _repo.Branches
+                .Where(branch => branch.CanonicalName != current.Reference &&
+                                 _repo.Refs[branch.CanonicalName] is not SymbolicReference)
+                .OrderBy(branch => branch.IsRemote)
+                .ThenBy(branch => branch.FriendlyName, StringComparer.Ordinal)
+                .Select(branch => new GitBranch(branch.FriendlyName, branch.CanonicalName))
+                .ToList();
+            branches.Insert(0, current);
+            return branches;
         }
 
         public string GetDiff(string sha)

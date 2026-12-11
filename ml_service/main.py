@@ -51,6 +51,7 @@ class BurnoutResponse(BaseModel):
 
 class CodeStoryRequest(BaseModel):
     commits: list[CommitDTO]
+    project_name: str | None = None
 
 
 class CodeStoryResponse(BaseModel):
@@ -96,7 +97,7 @@ def codestory(req: CodeStoryRequest):
     commits_dict = [c.model_dump() for c in req.commits]
     
     # Генерируем историю (без LLM если модель не загрузится)
-    result = generate_story(commits_dict, use_llm=False)
+    result = generate_story(commits_dict, use_llm=False, project_name=req.project_name)
     
     return result
 

@@ -173,6 +173,19 @@ public class MlClientTests
     }
 
     [Fact]
+    public async Task GenerateCodeStoryAsync_UsesRepositoryNameWithOlderService()
+    {
+        var client = new MlClient("http://localhost:8765");
+        var handler = CreateMockHandler(HttpStatusCode.OK, new { title = "Old placeholder", full_text = "History" });
+        SetHttpClient(client, handler.Object);
+
+        var story = await client.GenerateCodeStoryAsync(SampleCommits, "GitAnalizerDif");
+
+        Assert.Equal("GitAnalizerDif", story.Title);
+        Assert.Equal("History", story.FullText);
+    }
+
+    [Fact]
     public void GenerateCodeStory_ReturnsEmpty_OnError()
     {
         var mock = CreateMockHandler(HttpStatusCode.BadRequest);
